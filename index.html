@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Command Centre 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- Firebase SDKs (compat — no Auth required) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  // ── YOUR FIREBASE CONFIG ─────────────────────────────────────────────────
+  const firebaseConfig = {
+    apiKey:            "AIzaSyAR8Saoi0ri2whAXXFJ78g_-9CDs6425I8",
+    authDomain:        "hr-dashboard-a2efa.firebaseapp.com",
+    projectId:         "hr-dashboard-a2efa",
+    storageBucket:     "hr-dashboard-a2efa.firebasestorage.app",
+    messagingSenderId: "45443068974",
+    appId:             "1:45443068974:web:7d5b719b72f4510d64dbbf"
+  };
+  // ─────────────────────────────────────────────────────────────────────────
+
+  firebase.initializeApp(firebaseConfig);
+  const _db = firebase.firestore();
+
+  // ── SIMPLE PASSWORD GATE (no Firebase Auth needed) ───────────────────────
+  // Change this password to whatever you want to share with your managers.
+  window.ACCESS_PASSWORD = "crest2026";
+
+  // Expose db helpers globally
+  window._fb = {
+    db: _db,
+    doc: function(col, id) { return _db.collection(col).doc(id); },
+    getDoc: function(ref) { return ref.get(); },
+    setDoc: function(ref, data) { return ref.set(data, { merge: true }); },
+    collection: function(col) { return _db.collection(col); }
+  };
+</script>
+<style>
+:root{--bg:#0b0d12;--surf:#13161e;--surf2:#1a1e28;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.13);--tx:#e2e4ed;--tx2:#8890a4;--tx3:#4a5168;--g:#00d68f;--gd:rgba(0,214,143,.12);--a:#f5a623;--ad:rgba(245,166,35,.12);--r:#ff4d6d;--rd:rgba(255,77,109,.12);--b:#4d9fff;--bd3:rgba(77,159,255,.12);--p:#a78bfa;--pd:rgba(167,139,250,.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);font-size:13px;min-height:100vh}
+/* HEADER */
+.hdr{background:var(--surf);border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100}
+.logo{font-size:16px;font-weight:700;letter-spacing:-.3px}.logo span{color:var(--g)}
+.vtags{display:flex;gap:5px;flex-wrap:wrap}
+.vtag{font-size:9px;padding:2px 8px;border-radius:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.v-fm{background:var(--gd);color:var(--g)}.v-pm{background:var(--bd3);color:var(--b)}.v-ho{background:var(--ad);color:var(--a)}
+.hdr-r{display:flex;align-items:center;gap:8px}
+.live{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--g);font-family:'DM Mono',monospace}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--g);animation:blink 1.8s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.btn{font-family:'Syne',sans-serif;font-size:11px;font-weight:600;padding:6px 13px;border-radius:6px;cursor:pointer;border:none;transition:all .15s}
+.btn-g{background:var(--g);color:#001a0f}.btn-g:hover{opacity:.85}
+.btn-gh{background:transparent;border:1px solid var(--bd2);color:var(--tx2)}.btn-gh:hover{background:var(--surf2);color:var(--tx)}
+.btn-a{background:var(--a);color:#1a0f00}
+/* TABS */
+.tabs{background:var(--surf);border-bottom:1px solid var(--bd);display:flex;overflow-x:auto;padding:0 20px}
+.tb{font-family:'Syne',sans-serif;font-size:11px;font-weight:600;padding:10px 14px;border:none;background:transparent;color:var(--tx3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s}
+.tb:hover{color:var(--tx2)}.tb.on{color:var(--g);border-bottom-color:var(--g)}
+/* MAIN */
+.main{padding:18px 20px;max-width:1400px;margin:0 auto}
+.sec{display:none}.sec.on{display:block}
+/* SECTION HEAD */
+.sh{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.8px;color:var(--tx3);display:flex;align-items:center;gap:8px;margin:14px 0 8px}
+.sh::after{content:'';flex:1;height:1px;background:var(--bd)}
+/* KPI GRID */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px;margin-bottom:14px}
+.kc{background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:12px 13px;position:relative;overflow:hidden}
+.kc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.kc.G::before{background:var(--g)}.kc.Y::before{background:var(--a)}.kc.R::before{background:var(--r)}
+.kl{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;color:var(--tx3);margin-bottom:5px}
+.kv{font-size:21px;font-weight:700;color:var(--tx);line-height:1;margin-bottom:3px}
+.ks{font-size:10px;color:var(--tx3);margin-bottom:2px}
+.kai{font-size:9px;font-family:'DM Mono',monospace;margin-top:4px;padding:2px 6px;border-radius:3px;display:inline-block}
+.kai-r{background:var(--rd);color:#ff8fa0}.kai-a{background:var(--ad);color:#ffd99a}.kai-g{background:var(--gd);color:var(--g)}
+/* PANELS */
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.pgrid.c1{grid-template-columns:1fr}.pgrid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pgrid.c23{grid-template-columns:2fr 1fr}.pgrid.c32{grid-template-columns:1fr 2fr}
+@media(max-width:700px){.pgrid,.pgrid.c23,.pgrid.c32,.pgrid.c3{grid-template-columns:1fr}}
+.panel{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.pt{font-size:11px;font-weight:600;color:var(--tx);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}
+.pm{font-size:9px;color:var(--tx3);font-family:'DM Mono',monospace;font-weight:400}
+.cw{position:relative;width:100%}
+.leg{display:flex;flex-wrap:wrap;gap:9px;margin-top:7px;font-size:9px;color:var(--tx3);font-family:'DM Mono',monospace}
+.leg span{display:flex;align-items:center;gap:4px}
+.ld{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+/* ALERTS */
+.alerts{display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap}
+.alert{display:flex;gap:7px;align-items:flex-start;padding:8px 11px;border-radius:6px;font-size:11px;flex:1;min-width:190px;border-left:3px solid}
+.al-r{background:var(--rd);border-color:var(--r);color:#ffb3be}.al-a{background:var(--ad);border-color:var(--a);color:#ffd99a}.al-g{background:var(--gd);border-color:var(--g);color:#99f5d4}
+/* PILL */
+.pill{display:inline-block;font-size:9px;padding:2px 7px;border-radius:10px;font-weight:600;font-family:'DM Mono',monospace}
+.pill-g{background:rgba(0,214,143,.15);color:var(--g)}.pill-a{background:rgba(245,166,35,.15);color:var(--a)}
+.pill-r{background:rgba(255,77,109,.15);color:var(--r)}.pill-b{background:rgba(77,159,255,.15);color:var(--b)}
+.pill-p{background:rgba(167,139,250,.15);color:var(--p)}
+/* BARS */
+.brow{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.blbl{font-size:10px;color:var(--tx3);width:115px;flex-shrink:0;text-align:right;line-height:1.3}
+.bwrap{flex:1;background:var(--surf2);border-radius:3px;height:17px;overflow:hidden}
+.bfill{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:6px;font-size:9px;font-weight:600;color:rgba(0,0,0,.7);font-family:'DM Mono',monospace;white-space:nowrap}
+.bval{font-size:10px;font-family:'DM Mono',monospace;width:48px;text-align:right;color:var(--tx)}
+/* SCORE BARS */
+.srow{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.slbl{font-size:10px;color:var(--tx3);width:140px;flex-shrink:0}
+.sbar{flex:1;height:4px;background:var(--surf2);border-radius:2px;overflow:hidden}
+.sfill{height:100%;border-radius:2px}
+.sval{font-size:10px;font-family:'DM Mono',monospace;width:40px;text-align:right}
+/* TABLES */
+.tbl{width:100%;border-collapse:collapse;font-size:11px}
+.tbl th{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;color:var(--tx3);padding:6px 9px;text-align:left;border-bottom:1px solid var(--bd);font-weight:500}
+.tbl td{padding:7px 9px;border-bottom:1px solid var(--bd);color:var(--tx2);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--surf2)}
+.tbl .num{font-family:'DM Mono',monospace;color:var(--tx)}
+.tbl-wrap{overflow-x:auto}
+/* MONTH BAR */
+.mbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.mbar-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mlbl{font-size:10px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.6px}
+select.msel{background:var(--surf2);border:1px solid var(--bd2);color:var(--tx);font-family:'DM Mono',monospace;font-size:11px;padding:5px 9px;border-radius:5px;cursor:pointer}
+/* FORM */
+.fsec{background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:18px;margin-bottom:12px}
+.ftitle{font-size:12px;font-weight:700;color:var(--tx);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.fdot{width:6px;height:6px;border-radius:50%;background:var(--g)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.ff{display:flex;flex-direction:column;gap:4px}
+.fl{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px;color:var(--tx3)}
+.fi{background:var(--surf2);border:1px solid var(--bd);color:var(--tx);font-family:'DM Mono',monospace;font-size:12px;padding:7px 10px;border-radius:5px;transition:border-color .15s;width:100%}
+.fi:focus{outline:none;border-color:var(--g)}.fi::placeholder{color:var(--tx3)}
+select.fi option{background:var(--surf2)}
+.factions{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+/* MODAL */
+.modal{display:none;background:var(--surf);border:1px solid var(--bd2);border-radius:10px;padding:18px;margin-top:10px}
+/* FORECAST CARDS */
+.fcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;margin-bottom:14px}
+.fcc{background:var(--surf2);border:1px solid var(--bd);border-radius:7px;padding:12px;position:relative}
+.fcl{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;color:var(--tx3);margin-bottom:4px}
+.fccur{font-size:12px;color:var(--tx2);margin-bottom:2px}
+.fcv{font-size:20px;font-weight:700;line-height:1;margin-bottom:3px}
+.fcv.up{color:var(--g)}.fcv.dn{color:var(--r)}.fcv.nu{color:var(--a)}
+.fct{font-size:9px;font-family:'DM Mono',monospace;color:var(--tx3)}
+.ai-badge{position:absolute;top:8px;right:8px;background:var(--pd);color:var(--p);font-size:8px;padding:1px 5px;border-radius:3px;font-family:'DM Mono',monospace}
+/* 9 BOX */
+.nbox{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.nbc{border-radius:5px;padding:9px 7px;text-align:center}
+.nbv{font-size:17px;font-weight:700;line-height:1;margin-bottom:3px}
+.nbl{font-size:8px;line-height:1.3}
+/* WELFARE SUMMARY */
+.wrow{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.wcol{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+/* HEATMAP */
+.hmt{border-collapse:separate;border-spacing:3px;width:100%;font-size:9px}
+.hmt th{font-size:9px;color:var(--tx3);font-weight:400;padding:2px 5px;text-align:center;font-family:'DM Mono',monospace}
+.hmt td{border-radius:4px;height:24px;text-align:center;font-weight:600;padding:2px 5px;font-size:9px;font-family:'DM Mono',monospace}
+.hmt .hl{color:var(--tx3)!important;text-align:right!important;background:transparent!important;font-size:10px!important;white-space:nowrap}
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--g);color:#001a0f;font-size:12px;font-weight:700;padding:9px 16px;border-radius:6px;z-index:9999;transform:translateY(50px);opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+/* DATA ENTRY SUB-TABS */
+.de-tb{font-family:'Syne',sans-serif;font-size:10px;font-weight:600;padding:7px 13px;border:none;background:transparent;color:var(--tx3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s;border-radius:6px 6px 0 0}
+.de-tb:hover{color:var(--tx2);background:var(--surf2)}
+.de-tb.on{color:var(--b);border-bottom-color:var(--b);background:var(--bd3)}
+.de-sec{display:none}.de-sec.on{display:block}
+/* DATA ENTRY TABLE */
+.de-tbl{width:100%;border-collapse:collapse;font-size:11px;min-width:600px}
+.de-tbl th{background:var(--surf2);color:var(--tx3);font-size:9px;text-transform:uppercase;letter-spacing:.5px;padding:7px 10px;text-align:left;font-family:'DM Mono',monospace;border-bottom:1px solid var(--bd2);white-space:nowrap}
+.de-tbl td{padding:5px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.de-tbl tbody tr:hover{background:var(--surf2)}
+.de-tbl .fi{width:100%;min-width:80px}
+.de-tbl select.fi{width:100%;min-width:90px}
+/* DE save row */
+.de-save-row{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}
+/* status badge in matrix */
+.mx-sel{font-family:'DM Mono',monospace;font-size:10px;padding:3px 6px;border-radius:4px;border:1px solid var(--bd2);background:var(--surf2);color:var(--tx);cursor:pointer;width:100%}
+.mx-sel.st-c{background:var(--gd);color:var(--g);border-color:var(--g)}
+.mx-sel.st-p{background:var(--bd3);color:var(--b);border-color:var(--b)}
+.mx-sel.st-n{background:var(--surf2);color:var(--tx3)}
+.mx-sel.st-o{background:var(--rd);color:var(--r);border-color:var(--r)}
+.mx-sel.st-x{background:var(--surf2);color:var(--tx3);opacity:.5}
+</style>
+</head>
+<body>
+
+<!-- Password Gate Overlay (no Firebase Auth needed) -->
+<div id="fb-login-overlay" style="display:flex;position:fixed;inset:0;z-index:9000;background:rgba(11,13,18,.98);align-items:center;justify-content:center;flex-direction:column;gap:16px">
+  <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:700;color:#e2e4ed">HR<span style="color:#00d68f">.</span>Command</div>
+  <div style="font-size:11px;color:#8890a4;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px">Enter access password</div>
+  <div style="display:flex;flex-direction:column;gap:8px;width:260px">
+    <input id="pw-input" type="password" placeholder="Password…"
+      style="background:#1a1e28;border:1px solid rgba(255,255,255,.15);color:#e2e4ed;font-family:'DM Mono',monospace;font-size:13px;padding:10px 14px;border-radius:6px;outline:none;width:100%"
+      onkeydown="if(event.key==='Enter')fbSignIn()">
+    <div id="pw-error" style="display:none;font-size:10px;color:#ff4d6d;font-family:'DM Mono',monospace;text-align:center">Incorrect password. Try again.</div>
+    <button onclick="fbSignIn()" style="font-family:'Syne',sans-serif;font-size:13px;font-weight:600;padding:10px;border-radius:6px;cursor:pointer;border:none;background:#00d68f;color:#001a0f">
+      Access Dashboard
+    </button>
+  </div>
+  <div style="font-size:10px;color:#4a5168;font-family:'DM Mono',monospace;margin-top:4px">Live data synced via Firestore · shared across all managers</div>
+</div>
+
+<!-- Firebase Loading Screen -->
+<div id="fb-loading" style="display:none;position:fixed;inset:0;z-index:8000;background:rgba(11,13,18,.95);align-items:center;justify-content:center;flex-direction:column;gap:14px">
+  <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:#e2e4ed">HR<span style="color:#00d68f">.</span>Command</div>
+  <div style="font-size:11px;color:#8890a4;font-family:'DM Mono',monospace">Loading data from Firestore…</div>
+  <div style="width:200px;height:3px;background:#1a1e28;border-radius:2px;overflow:hidden">
+    <div id="fb-bar" style="height:100%;background:#00d68f;width:0%;transition:width .3s ease;border-radius:2px"></div>
+  </div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div class="logo">HR<span>.</span>Command</div>
+    <div class="vtags">
+      <span class="vtag v-fm">Facility Mgmt</span>
+      <span class="vtag v-pm">Property Mgmt</span>
+      <span class="vtag v-ho">Hospitality</span>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="live"><span class="ldot"></span><span id="ldate"></span></div>
+    <div id="fb-user-info" style="display:none;align-items:center;gap:8px">
+      <span id="fb-user-name" style="font-size:10px;color:var(--tx2);font-family:'DM Mono',monospace;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <button class="btn btn-gh" onclick="fbSignOut()" style="font-size:10px;padding:4px 10px">Sign out</button>
+    </div>
+    <button class="btn btn-gh" onclick="goTo('data-entry')">+ Enter Data</button>
+    <button class="btn btn-g" onclick="doExport()">Export</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tb on" onclick="goTo('overview',this)">Overview</button>
+  <button class="tb" onclick="goTo('recruitment',this)">Recruitment & TA</button>
+  <button class="tb" onclick="goTo('retention',this)">Retention</button>
+  <button class="tb" onclick="goTo('engagement',this)">Engagement</button>
+  <button class="tb" onclick="goTo('performance',this)">Performance</button>
+  <button class="tb" onclick="goTo('compensation',this)">Compensation</button>
+  <button class="tb" onclick="goTo('financial',this)">Financial</button>
+  <button class="tb" onclick="goTo('welfare',this)">Employee Welfare</button>
+  <button class="tb" onclick="goTo('training',this)">Training Matrix</button>
+  <button class="tb" onclick="goTo('goals',this)">Goals</button>
+  <button class="tb" onclick="goTo('forecast',this)">Forecast</button>
+  <button class="tb" onclick="goTo('data-entry',this)">Data Entry</button>
+</div>
+
+<div class="main">
+
+<!-- ===== OVERVIEW ===== -->
+<div class="sec on" id="overview">
+  <div class="mbar">
+    <div class="mbar-l">
+      <span class="mlbl">Viewing:</span>
+      <select class="msel" id="ov-sel" onchange="draw()"></select>
+    </div>
+    <div style="display:flex;gap:5px">
+      <span class="pill pill-g" id="hg">0 On Track</span>
+      <span class="pill pill-a" id="ha">0 Watch</span>
+      <span class="pill pill-r" id="hr">0 Critical</span>
+    </div>
+  </div>
+  <div class="alerts" id="ov-alerts"></div>
+  <div class="kgrid" id="ov-kpis"></div>
+  <div class="pgrid c23">
+    <div class="panel"><div class="pt">Headcount vs plan<span class="pm">6-month</span></div><div class="cw" style="height:210px"><canvas id="ch-hc"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>Actual</span><span><span class="ld" style="background:#4d9fff"></span>Plan</span></div></div>
+    <div class="panel"><div class="pt">Workforce mix</div><div class="cw" style="height:155px"><canvas id="ch-mix"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>FTE</span><span><span class="ld" style="background:#4d9fff"></span>Contract</span><span><span class="ld" style="background:#f5a623"></span>PT</span><span><span class="ld" style="background:#a78bfa"></span>Gig</span></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Turnover cost ₹L/month<span class="pm">by vertical</span></div><div class="cw" style="height:185px"><canvas id="ch-tc"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>FM</span><span><span class="ld" style="background:#4d9fff"></span>PM</span><span><span class="ld" style="background:#f5a623"></span>Hosp</span></div></div>
+    <div class="panel"><div class="pt">Payroll accuracy &amp; on-time %<span class="pm">6-month</span></div><div class="cw" style="height:185px"><canvas id="ch-pay"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>Accuracy</span><span><span class="ld" style="background:#f5a623"></span>On-time</span></div></div>
+  </div>
+</div>
+
+<!-- ===== RECRUITMENT ===== -->
+<div class="sec" id="recruitment">
+  <div class="kgrid" id="rec-kpis"></div>
+  <div class="sh">Source type — cost & effectiveness matrix</div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl" id="src-tbl"><thead><tr><th>Source</th><th>Hires</th><th>Cost/Hire</th><th>vs Benchmark</th><th>Quality</th><th>Conversion</th><th>Avg Ageing</th><th>Health</th></tr></thead><tbody id="src-body"></tbody></table></div></div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Recruiter effectiveness</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Recruiter</th><th>Fills</th><th>TTF</th><th>QoH</th><th>OAR</th><th>Grade</th></tr></thead><tbody id="rec-body"></tbody></table></div></div>
+    <div class="panel"><div class="pt">Pipeline ageing — open requisitions</div><div id="age-bars" style="margin-top:4px"></div><div id="age-warn" style="font-size:10px;color:var(--r);margin-top:8px;font-family:'DM Mono',monospace"></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Time-to-fill trend<span class="pm">days · 6-month</span></div><div class="cw" style="height:195px"><canvas id="ch-ttf"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>FM</span><span><span class="ld" style="background:#4d9fff"></span>PM</span><span><span class="ld" style="background:#f5a623"></span>Hosp</span><span><span class="ld" style="background:#ff4d6d"></span>45d limit</span></div></div>
+    <div class="panel"><div class="pt">Cost per hire by level<span class="pm">₹K</span></div><div class="cw" style="height:195px"><canvas id="ch-cph"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>FM</span><span><span class="ld" style="background:#4d9fff"></span>PM</span><span><span class="ld" style="background:#f5a623"></span>Hosp</span></div></div>
+  </div>
+</div>
+
+<!-- ===== RETENTION ===== -->
+<div class="sec" id="retention">
+  <div class="kgrid" id="ret-kpis"></div>
+  <div class="pgrid c23">
+    <div class="panel"><div class="pt">Attrition trend<span class="pm">voluntary vs involuntary</span></div><div class="cw" style="height:205px"><canvas id="ch-attr"></canvas></div><div class="leg"><span><span class="ld" style="background:#ff4d6d"></span>Voluntary</span><span><span class="ld" style="background:#f5a623"></span>Involuntary</span></div></div>
+    <div class="panel"><div class="pt">Predictive risk — cohort<span class="pm" style="color:var(--p)">AI overlay</span></div><div style="overflow-x:auto"><table class="hmt" id="attr-hm"></table></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Exit reason breakdown</div><div class="cw" style="height:185px"><canvas id="ch-exit"></canvas></div><div class="leg"><span><span class="ld" style="background:#ff4d6d"></span>Avoidable</span><span><span class="ld" style="background:#00d68f"></span>Unavoidable</span></div></div>
+    <div class="panel"><div class="pt">Attrition by manager</div><div id="mgr-bars" style="margin-top:4px"></div><div id="mgr-ai" style="margin-top:8px"></div></div>
+  </div>
+</div>
+
+<!-- ===== ENGAGEMENT ===== -->
+<div class="sec" id="engagement">
+  <div class="kgrid" id="eng-kpis"></div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">eNPS trend<span class="pm">by vertical</span></div><div class="cw" style="height:195px"><canvas id="ch-enps"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>FM</span><span><span class="ld" style="background:#4d9fff"></span>PM</span><span><span class="ld" style="background:#f5a623"></span>Hosp</span></div></div>
+    <div class="panel"><div class="pt">AI sentiment — themes<span class="pm">NLP · pulse + exit</span></div><div id="sent-bars" style="margin-top:6px"></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Absenteeism cost ₹L/month</div><div class="cw" style="height:185px"><canvas id="ch-abs"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>FM</span><span><span class="ld" style="background:#4d9fff"></span>PM</span><span><span class="ld" style="background:#f5a623"></span>Hosp</span></div></div>
+    <div class="panel"><div class="pt">Wellbeing utilisation vs absenteeism</div><div class="cw" style="height:185px"><canvas id="ch-well"></canvas></div><div class="leg"><span><span class="ld" style="background:#a78bfa"></span>Wellbeing %</span><span><span class="ld" style="background:#ff4d6d"></span>Absence %</span></div></div>
+  </div>
+</div>
+
+<!-- ===== PERFORMANCE ===== -->
+<div class="sec" id="performance">
+  <div class="kgrid" id="perf-kpis"></div>
+  <div class="pgrid c23">
+    <div class="panel"><div class="pt">9-box talent grid<span class="pm">Performance × Potential</span></div><div class="nbox" id="nbox" style="margin-top:6px"></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:9px;color:var(--tx3)"><span>← Low potential</span><span>High potential →</span></div></div>
+    <div class="panel"><div class="pt">Succession health</div><div id="succ-bars" style="margin-top:4px"></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Performance distribution vs target</div><div class="cw" style="height:195px"><canvas id="ch-perf"></canvas></div><div class="leg"><span><span class="ld" style="background:#8890a4"></span>Actual</span><span><span class="ld" style="background:#00d68f"></span>Target</span></div></div>
+    <div class="panel"><div class="pt">L&amp;D spend vs productivity lift</div><div class="cw" style="height:195px"><canvas id="ch-ld"></canvas></div><div class="leg"><span><span class="ld" style="background:#4d9fff"></span>Spend ₹L</span><span><span class="ld" style="background:#00d68f"></span>Lift %</span></div></div>
+  </div>
+</div>
+
+<!-- ===== COMPENSATION ===== -->
+<div class="sec" id="compensation">
+  <div class="kgrid" id="comp-kpis"></div>
+  <div class="sh">Payroll accuracy & timeliness matrix</div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Month</th><th>Headcount</th><th>Accuracy %</th><th>Errors</th><th>On-time %</th><th>Delay (days)</th><th>Reversals %</th><th>Status</th></tr></thead><tbody id="pay-body"></tbody></table></div></div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Compa-ratio vs market</div><div class="cw" style="height:195px"><canvas id="ch-compa"></canvas></div></div>
+    <div class="panel"><div class="pt">Gender pay gap by band<span class="pm">% gap — target &lt;5%</span></div><div class="cw" style="height:195px"><canvas id="ch-gap"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== FINANCIAL ===== -->
+<div class="sec" id="financial">
+  <div class="kgrid" id="fin-kpis"></div>
+  <div class="sh">Full turnover cost model</div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Cost Component</th><th>FM / Exit</th><th>PM / Exit</th><th>Hosp / Exit</th><th>Basis</th></tr></thead><tbody>
+    <tr><td>Direct recruitment</td><td class="num">₹58,000</td><td class="num">₹32,000</td><td class="num">₹28,000</td><td>ATS data</td></tr>
+    <tr><td>Onboarding & induction</td><td class="num">₹12,000</td><td class="num">₹18,000</td><td class="num">₹8,000</td><td>HR time</td></tr>
+    <tr><td>Productivity ramp (90d)</td><td class="num">₹48,000</td><td class="num">₹62,000</td><td class="num">₹32,000</td><td>Output model</td></tr>
+    <tr><td>Manager time</td><td class="num">₹22,000</td><td class="num">₹28,000</td><td class="num">₹14,000</td><td>Time study</td></tr>
+    <tr><td>Knowledge loss</td><td class="num">₹35,000</td><td class="num">₹55,000</td><td class="num">₹18,000</td><td>Estimated</td></tr>
+    <tr><td>OT cover</td><td class="num">₹28,000</td><td class="num">₹12,000</td><td class="num">₹22,000</td><td>Payroll</td></tr>
+    <tr style="background:var(--surf2)"><td><strong>Total per exit</strong></td><td class="num" style="color:var(--g)"><strong>₹2,03,000</strong></td><td class="num" style="color:var(--g)"><strong>₹2,07,000</strong></td><td class="num" style="color:var(--a)"><strong>₹1,22,000</strong></td><td></td></tr>
+  </tbody></table></div></div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">HR ROI — initiative savings ₹Cr</div><div class="cw" style="height:205px"><canvas id="ch-roi"></canvas></div></div>
+    <div class="panel"><div class="pt">12-month value creation forecast ₹Cr</div><div class="cw" style="height:205px"><canvas id="ch-vc"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>Attrition</span><span><span class="ld" style="background:#4d9fff"></span>OT</span><span><span class="ld" style="background:#a78bfa"></span>Productivity</span><span><span class="ld" style="background:#f5a623"></span>Recruitment</span></div></div>
+  </div>
+</div>
+
+<!-- ===== WELFARE ===== -->
+<div class="sec" id="welfare">
+  <div class="mbar">
+    <div class="mbar-l"><span class="mlbl">Viewing:</span><select class="msel" id="wf-sel" onchange="drawWelfare()"></select></div>
+    <div style="display:flex;gap:6px"><button class="btn btn-gh" onclick="showModal('wf-modal')">+ Log Event</button><button class="btn btn-g" onclick="saveMonth()">Save</button></div>
+  </div>
+  <div class="kgrid" id="wf-kpis"></div>
+  <div class="pgrid c23">
+    <div class="panel"><div class="pt">Monthly welfare spend vs budget ₹L<span class="pm">6-month</span></div><div class="cw" style="height:205px"><canvas id="ch-wf-trend"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>Actual</span><span><span class="ld" style="background:#4d9fff"></span>Budget</span></div></div>
+    <div class="panel"><div class="pt">Spend by category</div><div class="cw" style="height:165px"><canvas id="ch-wf-donut"></canvas></div><div class="leg" id="wf-cat-leg"></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Category spend ₹K vs budget</div><div class="cw" style="height:210px"><canvas id="ch-wf-bar"></canvas></div></div>
+    <div class="panel"><div class="pt">Cost per employee by category<span class="pm">₹/head</span></div><div id="wf-ph-bars" style="margin-top:4px"></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Spend by vertical ₹K</div><div class="cw" style="height:195px"><canvas id="ch-wf-vert"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>FM</span><span><span class="ld" style="background:#4d9fff"></span>PM</span><span><span class="ld" style="background:#f5a623"></span>Hosp</span></div></div>
+    <div class="panel"><div class="pt">Welfare spend vs engagement score</div><div class="cw" style="height:195px"><canvas id="ch-wf-roi"></canvas></div><div class="leg"><span><span class="ld" style="background:#a78bfa"></span>Spend ₹K</span><span><span class="ld" style="background:#00d68f"></span>Engagement %</span></div></div>
+  </div>
+  <div class="sh">Event log</div>
+  <div style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap">
+    <select class="msel" id="wf-cat-f" onchange="drawWelfareTable()"><option value="">All Categories</option><option>Birthday</option><option>Events</option><option>Rewards</option><option>Meetings</option><option>Gifts</option><option>Health</option><option>Learning</option><option>Farewell</option><option>Sports</option><option>CSR</option></select>
+    <select class="msel" id="wf-vert-f" onchange="drawWelfareTable()"><option value="">All Verticals</option><option>FM</option><option>PM</option><option>Hosp</option><option>All</option></select>
+    <input class="fi" id="wf-search" placeholder="Search..." style="width:160px;padding:5px 9px;font-size:11px" oninput="drawWelfareTable()">
+  </div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Event</th><th>Category</th><th>Vertical</th><th>Participants</th><th>Cost ₹</th><th>Per Head ₹</th><th>Budget ₹</th><th>Variance</th><th>Impact</th><th>By</th></tr></thead><tbody id="wf-evt-body"></tbody></table></div><div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--tx3);font-family:'DM Mono',monospace"><span id="wf-count"></span><span id="wf-tot"></span></div></div>
+  <div class="sh">Budget vs actual by category</div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Category</th><th>Budget ₹L</th><th>Actual ₹L</th><th>Variance ₹L</th><th>Var %</th><th>Events</th><th>Participants</th><th>Per Head ₹</th><th>Status</th></tr></thead><tbody id="wf-sum-body"></tbody></table></div></div>
+  <div class="pgrid c3">
+    <div class="panel" style="text-align:center;padding:18px"><div style="font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px;color:var(--tx3);margin-bottom:6px">YTD Total Spend</div><div id="wf-ytd" style="font-size:28px;font-weight:700;color:var(--g)">₹0L</div><div id="wf-ytd-sub" style="font-size:9px;color:var(--tx3);margin-top:4px"></div></div>
+    <div class="panel" style="text-align:center;padding:18px"><div style="font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px;color:var(--tx3);margin-bottom:6px">Avg Per Employee/Yr</div><div id="wf-ph" style="font-size:28px;font-weight:700;color:var(--b)">₹0</div><div style="font-size:9px;color:var(--tx3);margin-top:4px">Benchmark ₹2,800/yr</div></div>
+    <div class="panel" style="text-align:center;padding:18px"><div style="font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px;color:var(--tx3);margin-bottom:6px">Engagement Lift</div><div id="wf-lift" style="font-size:28px;font-weight:700;color:var(--p)">+0%</div><div style="font-size:9px;color:var(--tx3);margin-top:4px">vs pre-programme baseline</div></div>
+  </div>
+  <div class="modal" id="wf-modal">
+    <div class="ftitle"><span class="fdot"></span>Log Welfare Event</div>
+    <div class="fgrid">
+      <div class="ff"><div class="fl">Date</div><input class="fi" type="date" id="we-date"></div>
+      <div class="ff"><div class="fl">Event name</div><input class="fi" id="we-name" placeholder="e.g. Diwali Gift Distribution"></div>
+      <div class="ff"><div class="fl">Category</div><select class="fi" id="we-cat"><option>Birthday</option><option>Events</option><option>Rewards</option><option>Meetings</option><option>Gifts</option><option>Health</option><option>Learning</option><option>Farewell</option><option>Sports</option><option>CSR</option></select></div>
+      <div class="ff"><div class="fl">Vertical</div><select class="fi" id="we-vert"><option>FM</option><option>PM</option><option>Hosp</option><option>All</option></select></div>
+      <div class="ff"><div class="fl">Participants</div><input class="fi" type="number" id="we-part" placeholder="48"></div>
+      <div class="ff"><div class="fl">Actual cost ₹</div><input class="fi" type="number" id="we-cost" placeholder="24000"></div>
+      <div class="ff"><div class="fl">Budget ₹</div><input class="fi" type="number" id="we-bud" placeholder="20000"></div>
+      <div class="ff"><div class="fl">Impact score (1–10)</div><input class="fi" type="number" step="0.1" id="we-imp" placeholder="7.5"></div>
+      <div class="ff"><div class="fl">Logged by</div><input class="fi" id="we-by" placeholder="Priya S."></div>
+    </div>
+    <div class="factions"><button class="btn btn-g" onclick="saveWelfareEvent()">Log Event</button><button class="btn btn-gh" onclick="hideModal('wf-modal')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- ===== TRAINING ===== -->
+<div class="sec" id="training">
+  <div class="mbar">
+    <div class="mbar-l"><span class="mlbl">Training &amp; Development Matrix</span></div>
+    <div style="display:flex;gap:6px"><button class="btn btn-gh" onclick="showModal('prog-modal')">+ Add Programme</button><button class="btn btn-gh" onclick="showModal('emp-modal')">+ Add Employee</button></div>
+  </div>
+  <div class="kgrid" id="tr-kpis"></div>
+  <div class="pgrid c1">
+    <div class="panel"><div class="pt">Programme completion rate<span class="pm">green ≥90% · amber ≥70% · red &lt;70%</span></div><div class="cw" style="height:440px"><canvas id="ch-tr-prog"></canvas></div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Training hours by vertical<span class="pm">6-month</span></div><div class="cw" style="height:200px"><canvas id="ch-tr-hrs"></canvas></div><div class="leg"><span><span class="ld" style="background:#00d68f"></span>FM</span><span><span class="ld" style="background:#4d9fff"></span>PM</span><span><span class="ld" style="background:#f5a623"></span>Hosp</span></div></div>
+    <div class="panel"><div class="pt">Training ROI — cost vs lift</div><div class="cw" style="height:200px"><canvas id="ch-tr-roi"></canvas></div><div class="leg"><span><span class="ld" style="background:#4d9fff"></span>Spend ₹L</span><span><span class="ld" style="background:#00d68f"></span>Lift %</span></div></div>
+  </div>
+  <div class="sh">Training cost matrix — programme effectiveness</div>
+  <div class="pgrid" style="margin-bottom:10px">
+    <div class="panel">
+      <div class="pt">Annual training budget — actual vs planned ₹L<span class="pm">by category</span></div>
+      <div class="cw" style="height:220px"><canvas id="ch-tr-bud"></canvas></div>
+      <div class="leg"><span><span class="ld" style="background:rgba(77,159,255,0.7)"></span>Budget</span><span><span class="ld" style="background:rgba(0,214,143,0.7)"></span>Actual</span></div>
+    </div>
+    <div class="panel">
+      <div class="pt">Budget variance by vertical<span class="pm">over / under spend ₹L</span></div>
+      <div class="cw" style="height:220px"><canvas id="ch-tr-var"></canvas></div>
+      <div class="leg"><span><span class="ld" style="background:rgba(0,214,143,0.7)"></span>Under budget</span><span><span class="ld" style="background:rgba(255,77,109,0.7)"></span>Over budget</span></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-bottom:10px">
+    <div class="pt">Training budget summary — by category<span class="pm">Budget vs Actual vs Variance</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr>
+      <th>Category</th><th>Vertical</th><th>Annual Budget ₹</th><th>Actual Spend ₹</th><th>Variance ₹</th><th>Variance %</th><th>Programmes</th><th>Enrolled</th><th>Cost/Head</th><th>Status</th>
+    </tr></thead><tbody id="tr-bud-body"></tbody></table></div>
+  </div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Programme</th><th>Category</th><th>Vertical</th><th>Enrolled</th><th>Completed</th><th>Completion %</th><th>Avg Score</th><th>Hours</th><th>Budgeted Cost</th><th>Actual Cost</th><th>Variance</th><th>Cost/Head</th><th>Productivity Lift</th><th>ROI</th><th>Mandatory</th><th>Status</th></tr></thead><tbody id="tr-prog-body"></tbody></table></div></div>
+  <div class="sh">Individual training effectiveness matrix</div>
+  <div style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap">
+    <select class="msel" id="tr-dept-f" onchange="drawTrainingMatrix()"><option value="">All Depts</option><option>FM</option><option>PM</option><option>Hosp</option></select>
+    <select class="msel" id="tr-status-f" onchange="drawTrainingMatrix()"><option value="">All Status</option><option>Completed</option><option>In Progress</option><option>Not Started</option><option>Overdue</option></select>
+    <input class="fi" id="tr-search" placeholder="Search employee..." style="width:170px;padding:5px 9px;font-size:11px" oninput="drawTrainingMatrix()">
+  </div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl" id="tr-mx-tbl"><thead id="tr-mx-head"></thead><tbody id="tr-mx-body"></tbody></table></div></div>
+  <div class="sh">Statutory compliance training tracker</div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Training</th><th>Regulatory Basis</th><th>FM %</th><th>PM %</th><th>Hosp %</th><th>Due Date</th><th>Risk if Missed</th><th>Status</th></tr></thead><tbody id="tr-comp-body"></tbody></table></div></div>
+  <div class="sh">Certification & licence tracker</div>
+  <div class="panel" style="margin-bottom:10px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Certification</th><th>Role</th><th>Vertical</th><th>Certified</th><th>Expiring &lt;90d</th><th>Expired</th><th>Coverage %</th><th>Renewal ₹</th><th>Priority</th></tr></thead><tbody id="tr-cert-body"></tbody></table></div></div>
+  <div class="modal" id="prog-modal">
+    <div class="ftitle"><span class="fdot"></span>Add Training Programme</div>
+    <div class="fgrid">
+      <div class="ff"><div class="fl">Programme name</div><input class="fi" id="pg-name" placeholder="e.g. HVAC Certification"></div>
+      <div class="ff"><div class="fl">Category</div><select class="fi" id="pg-cat"><option>Technical / Trade</option><option>Manager Effectiveness</option><option>Compliance / Statutory</option><option>Leadership</option><option>Soft Skills</option><option>Safety / OSH</option><option>Digital / HRMS</option><option>Onboarding</option></select></div>
+      <div class="ff"><div class="fl">Vertical</div><select class="fi" id="pg-vert"><option>FM</option><option>PM</option><option>Hosp</option><option>All</option></select></div>
+      <div class="ff"><div class="fl">Mandatory</div><select class="fi" id="pg-mand"><option>Yes</option><option>No</option></select></div>
+      <div class="ff"><div class="fl">Hours</div><input class="fi" type="number" id="pg-hrs" placeholder="8"></div>
+      <div class="ff"><div class="fl">Budgeted cost ₹</div><input class="fi" type="number" id="pg-bud" placeholder="150000"></div>
+      <div class="ff"><div class="fl">Actual cost ₹</div><input class="fi" type="number" id="pg-cost" placeholder="120000"></div>
+      <div class="ff"><div class="fl">Enrolled</div><input class="fi" type="number" id="pg-enr" placeholder="50"></div>
+      <div class="ff"><div class="fl">Completed</div><input class="fi" type="number" id="pg-done" placeholder="38"></div>
+      <div class="ff"><div class="fl">Avg score /100</div><input class="fi" type="number" id="pg-score" placeholder="82"></div>
+      <div class="ff"><div class="fl">Productivity lift %</div><input class="fi" type="number" id="pg-lift" placeholder="28"></div>
+    </div>
+    <div class="factions"><button class="btn btn-g" onclick="saveProg()">Add Programme</button><button class="btn btn-gh" onclick="hideModal('prog-modal')">Cancel</button></div>
+  </div>
+  <div class="modal" id="emp-modal">
+    <div class="ftitle"><span class="fdot"></span>Add Employee to Matrix</div>
+    <div class="fgrid">
+      <div class="ff"><div class="fl">Name</div><input class="fi" id="em-name" placeholder="Rajesh Kumar"></div>
+      <div class="ff"><div class="fl">Employee ID</div><input class="fi" id="em-id" placeholder="EMP-1024"></div>
+      <div class="ff"><div class="fl">Department</div><select class="fi" id="em-dept"><option>FM</option><option>PM</option><option>Hosp</option></select></div>
+      <div class="ff"><div class="fl">Role</div><input class="fi" id="em-role" placeholder="MEP Technician"></div>
+      <div class="ff"><div class="fl">Manager</div><input class="fi" id="em-mgr" placeholder="Suresh K."></div>
+    </div>
+    <div class="factions"><button class="btn btn-g" onclick="saveEmp()">Add Employee</button><button class="btn btn-gh" onclick="hideModal('emp-modal')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- ===== GOALS ===== -->
+<div class="sec" id="goals">
+  <div class="mbar"><div class="mbar-l"><span class="mlbl">Goals & Targets — FY2026</span></div><button class="btn btn-gh" onclick="showModal('goal-modal')">+ Add Goal</button></div>
+  <div class="pgrid c3">
+    <div class="panel"><div class="pt" style="color:var(--r)">Critical Action Required</div><div id="g-crit"></div></div>
+    <div class="panel"><div class="pt" style="color:var(--a)">Watch — Needs Attention</div><div id="g-watch"></div></div>
+    <div class="panel"><div class="pt" style="color:var(--g)">On Track / Achieved</div><div id="g-good"></div></div>
+  </div>
+  <div class="modal" id="goal-modal">
+    <div class="ftitle"><span class="fdot"></span>Add Goal</div>
+    <div class="fgrid">
+      <div class="ff"><div class="fl">Metric</div><input class="fi" id="gl-name" placeholder="e.g. Attrition Rate"></div>
+      <div class="ff"><div class="fl">Category</div><select class="fi" id="gl-cat"><option>Recruitment</option><option>Retention</option><option>Engagement</option><option>Performance</option><option>Compensation</option><option>Financial</option><option>Welfare</option><option>Training</option></select></div>
+      <div class="ff"><div class="fl">Current value</div><input class="fi" id="gl-cur" placeholder="28.4%"></div>
+      <div class="ff"><div class="fl">Target value</div><input class="fi" id="gl-tgt" placeholder="18%"></div>
+      <div class="ff"><div class="fl">Progress %</div><input class="fi" type="number" id="gl-pct" placeholder="35"></div>
+      <div class="ff"><div class="fl">Deadline</div><input class="fi" type="month" id="gl-dl"></div>
+      <div class="ff"><div class="fl">Owner</div><input class="fi" id="gl-own" placeholder="Priya S."></div>
+    </div>
+    <div class="factions"><button class="btn btn-g" onclick="saveGoal()">Save Goal</button><button class="btn btn-gh" onclick="hideModal('goal-modal')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- ===== FORECAST ===== -->
+<div class="sec" id="forecast">
+  <div class="mbar"><div class="mbar-l"><span class="mlbl">Proposed forecast —</span><span id="fc-lbl" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--g)"></span></div><span class="pill pill-p">AI Predictive Model</span></div>
+  <div class="alerts"><div class="alert al-g"><span>→</span><span>Forecast uses 3-month weighted moving average + goal targets + seasonality adjustment.</span></div></div>
+  <div class="sh">Workforce</div><div class="fcgrid" id="fc-wf"></div>
+  <div class="sh">Recruitment</div><div class="fcgrid" id="fc-rec"></div>
+  <div class="sh">Retention & Attrition</div><div class="fcgrid" id="fc-ret"></div>
+  <div class="sh">Financial</div><div class="fcgrid" id="fc-fin"></div>
+  <div class="pgrid">
+    <div class="panel"><div class="pt">Attrition — actual + forecast<span class="pm">dashed = projected</span></div><div class="cw" style="height:195px"><canvas id="ch-fc-attr"></canvas></div></div>
+    <div class="panel"><div class="pt">Cost per hire — actual + forecast</div><div class="cw" style="height:195px"><canvas id="ch-fc-cph"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== DATA ENTRY ===== -->
+<div class="sec" id="data-entry">
+  <div class="mbar" style="flex-wrap:wrap;gap:8px">
+    <div class="mbar-l"><span class="mlbl">Month:</span><select class="msel" id="de-sel" onchange="populateForm()"></select></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-gh" onclick="copyPrev()">↩ Copy Last Month</button>
+      <button class="btn btn-g" onclick="saveMonth()">💾 Save Month</button>
+      <button class="btn btn-gh" onclick="goTo('overview')">← Dashboard</button>
+    </div>
+  </div>
+  <!-- DE sub-tabs -->
+  <div style="display:flex;overflow-x:auto;gap:2px;padding:8px 0 0;border-bottom:1px solid var(--bd);margin-bottom:14px">
+    <button class="de-tb on" onclick="deTab('de-s1',this)">1 · Workforce</button>
+    <button class="de-tb" onclick="deTab('de-s2',this)">2 · Recruitment</button>
+    <button class="de-tb" onclick="deTab('de-s3',this)">3 · Retention</button>
+    <button class="de-tb" onclick="deTab('de-s4',this)">4 · Engagement</button>
+    <button class="de-tb" onclick="deTab('de-s5',this)">5 · Performance</button>
+    <button class="de-tb" onclick="deTab('de-s6',this)">6 · Training Budget</button>
+    <button class="de-tb" onclick="deTab('de-s7',this)">7 · Compensation</button>
+    <button class="de-tb" onclick="deTab('de-s8',this)">8 · Financial</button>
+    <button class="de-tb" onclick="deTab('de-s9',this)">9 · Welfare Spend</button>
+    <button class="de-tb" onclick="deTab('de-s10',this)">10 · Welfare Events</button>
+    <button class="de-tb" onclick="deTab('de-s11',this)">11 · Recruiters</button>
+    <button class="de-tb" onclick="deTab('de-s12',this)">12 · Talent Grid</button>
+    <button class="de-tb" onclick="deTab('de-s13',this)">13 · Training Matrix</button>
+    <button class="de-tb" onclick="deTab('de-s14',this)">14 · Goals</button>
+  </div>
+
+  <!-- S1 Workforce Fundamentals -->
+  <div class="de-sec on" id="de-s1">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>1. Workforce Fundamentals</div><div class="fgrid">
+      <div class="ff"><div class="fl">Total Headcount</div><input class="fi" type="number" id="f-hc" placeholder="1847"></div>
+      <div class="ff"><div class="fl">Plan Headcount</div><input class="fi" type="number" id="f-hcp" placeholder="1900"></div>
+      <div class="ff"><div class="fl">FTE %</div><input class="fi" type="number" id="f-fte" placeholder="52"></div>
+      <div class="ff"><div class="fl">Contract %</div><input class="fi" type="number" id="f-con" placeholder="38"></div>
+      <div class="ff"><div class="fl">Part-time %</div><input class="fi" type="number" id="f-pt" placeholder="7"></div>
+      <div class="ff"><div class="fl">Gig %</div><input class="fi" type="number" id="f-gig" placeholder="3"></div>
+      <div class="ff"><div class="fl">Vacancy Rate %</div><input class="fi" type="number" step="0.1" id="f-vac" placeholder="8.4"></div>
+      <div class="ff"><div class="fl">Skills Coverage %</div><input class="fi" type="number" id="f-ski" placeholder="54"></div>
+      <div class="ff"><div class="fl">Internal Fill Rate %</div><input class="fi" type="number" id="f-ifr" placeholder="22"></div>
+      <div class="ff"><div class="fl">Cost vs Budget %</div><input class="fi" type="number" step="0.1" id="f-cvb" placeholder="103.4"></div>
+      <div class="ff"><div class="fl">FM Headcount</div><input class="fi" type="number" id="f-hcfm" placeholder="980"></div>
+      <div class="ff"><div class="fl">PM Headcount</div><input class="fi" type="number" id="f-hcpm" placeholder="430"></div>
+      <div class="ff"><div class="fl">Hosp Headcount</div><input class="fi" type="number" id="f-hcho" placeholder="437"></div>
+      <div class="ff"><div class="fl">New Joiners (month)</div><input class="fi" type="number" id="f-njn" placeholder="42"></div>
+      <div class="ff"><div class="fl">Exits (month)</div><input class="fi" type="number" id="f-ext" placeholder="38"></div>
+      <div class="ff"><div class="fl">Transfers (month)</div><input class="fi" type="number" id="f-trf" placeholder="11"></div>
+    </div></div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save</button></div>
+  </div>
+
+  <!-- S2 Recruitment -->
+  <div class="de-sec" id="de-s2">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>2. Recruitment & TA — Overall</div><div class="fgrid">
+      <div class="ff"><div class="fl">TTF — FM (days)</div><input class="fi" type="number" id="f-tfm" placeholder="52"></div>
+      <div class="ff"><div class="fl">TTF — PM (days)</div><input class="fi" type="number" id="f-tpm" placeholder="31"></div>
+      <div class="ff"><div class="fl">TTF — Hosp (days)</div><input class="fi" type="number" id="f-tho" placeholder="26"></div>
+      <div class="ff"><div class="fl">Cost per Hire ₹</div><input class="fi" type="number" id="f-cph" placeholder="41200"></div>
+      <div class="ff"><div class="fl">Offer Acceptance %</div><input class="fi" type="number" step="0.1" id="f-oar" placeholder="71"></div>
+      <div class="ff"><div class="fl">Quality of Hire /10</div><input class="fi" type="number" step="0.1" id="f-qoh" placeholder="6.8"></div>
+      <div class="ff"><div class="fl">Interview-to-Hire Ratio</div><input class="fi" type="number" step="0.1" id="f-ithr" placeholder="9.4"></div>
+      <div class="ff"><div class="fl">Candidate CSAT /5</div><input class="fi" type="number" step="0.1" id="f-csat" placeholder="3.6"></div>
+      <div class="ff"><div class="fl">Pipeline Aged >45d</div><input class="fi" type="number" id="f-aged" placeholder="48"></div>
+      <div class="ff"><div class="fl">Source Mix — Job Portals %</div><input class="fi" type="number" id="f-src1" placeholder="42"></div>
+      <div class="ff"><div class="fl">Source Mix — Referrals %</div><input class="fi" type="number" id="f-src2" placeholder="28"></div>
+      <div class="ff"><div class="fl">Source Mix — Campus %</div><input class="fi" type="number" id="f-src3" placeholder="14"></div>
+      <div class="ff"><div class="fl">Source Mix — Walk-in %</div><input class="fi" type="number" id="f-src4" placeholder="10"></div>
+      <div class="ff"><div class="fl">Source Mix — Agency %</div><input class="fi" type="number" id="f-src5" placeholder="6"></div>
+      <div class="ff"><div class="fl">Total Offers Made</div><input class="fi" type="number" id="f-ofm" placeholder="58"></div>
+      <div class="ff"><div class="fl">Offers Accepted</div><input class="fi" type="number" id="f-ofa" placeholder="41"></div>
+      <div class="ff"><div class="fl">Requisitions Open</div><input class="fi" type="number" id="f-rqo" placeholder="74"></div>
+      <div class="ff"><div class="fl">Requisitions Closed</div><input class="fi" type="number" id="f-rqc" placeholder="38"></div>
+    </div></div>
+    <div class="fsec"><div class="ftitle"><span class="fdot" style="background:var(--b)"></span>2b. Recruiter Performance (individual)</div>
+      <div style="overflow-x:auto">
+        <table class="de-tbl" id="rec-tbl">
+          <thead><tr><th>Recruiter</th><th>Vertical</th><th>Fills</th><th>TTF (days)</th><th>QoH /10</th><th>OAR %</th><th>Grade /10</th><th></th></tr></thead>
+          <tbody id="rec-tbody"></tbody>
+        </table>
+      </div>
+      <button class="btn btn-gh" style="margin-top:8px" onclick="addRecruiterRow()">+ Add Recruiter</button>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save</button></div>
+  </div>
+
+  <!-- S3 Retention -->
+  <div class="de-sec" id="de-s3">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>3. Retention & Attrition</div><div class="fgrid">
+      <div class="ff"><div class="fl">Voluntary Turnover %</div><input class="fi" type="number" step="0.1" id="f-vt" placeholder="28.4"></div>
+      <div class="ff"><div class="fl">Involuntary Turnover %</div><input class="fi" type="number" step="0.1" id="f-it" placeholder="4.2"></div>
+      <div class="ff"><div class="fl">First-Year Attrition %</div><input class="fi" type="number" step="0.1" id="f-fya" placeholder="34"></div>
+      <div class="ff"><div class="fl">Avoidable Attrition %</div><input class="fi" type="number" id="f-ava" placeholder="68"></div>
+      <div class="ff"><div class="fl">Flight Risk Count (90d)</div><input class="fi" type="number" id="f-flr" placeholder="214"></div>
+      <div class="ff"><div class="fl">FM Attrition %</div><input class="fi" type="number" step="0.1" id="f-afm" placeholder="24"></div>
+      <div class="ff"><div class="fl">PM Attrition %</div><input class="fi" type="number" step="0.1" id="f-apm" placeholder="14"></div>
+      <div class="ff"><div class="fl">Hosp Attrition %</div><input class="fi" type="number" step="0.1" id="f-aho" placeholder="38"></div>
+      <div class="ff"><div class="fl">Exit — Better Opportunity %</div><input class="fi" type="number" id="f-ex1" placeholder="38"></div>
+      <div class="ff"><div class="fl">Exit — Manager Issues %</div><input class="fi" type="number" id="f-ex2" placeholder="22"></div>
+      <div class="ff"><div class="fl">Exit — Compensation %</div><input class="fi" type="number" id="f-ex3" placeholder="18"></div>
+      <div class="ff"><div class="fl">Exit — Location / Commute %</div><input class="fi" type="number" id="f-ex4" placeholder="14"></div>
+      <div class="ff"><div class="fl">Exit — Career Growth %</div><input class="fi" type="number" id="f-ex5" placeholder="8"></div>
+      <div class="ff"><div class="fl">Regretted Exits</div><input class="fi" type="number" id="f-rex" placeholder="9"></div>
+      <div class="ff"><div class="fl">Non-Regretted Exits</div><input class="fi" type="number" id="f-nrx" placeholder="29"></div>
+    </div></div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save</button></div>
+  </div>
+
+  <!-- S4 Engagement -->
+  <div class="de-sec" id="de-s4">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>4. Engagement & Culture</div><div class="fgrid">
+      <div class="ff"><div class="fl">eNPS — FM</div><input class="fi" type="number" id="f-efm" placeholder="-14"></div>
+      <div class="ff"><div class="fl">eNPS — PM</div><input class="fi" type="number" id="f-epm" placeholder="11"></div>
+      <div class="ff"><div class="fl">eNPS — Hosp</div><input class="fi" type="number" id="f-eho" placeholder="-24"></div>
+      <div class="ff"><div class="fl">Engagement Score %</div><input class="fi" type="number" id="f-eng" placeholder="63"></div>
+      <div class="ff"><div class="fl">Pulse Participation %</div><input class="fi" type="number" id="f-pul" placeholder="61"></div>
+      <div class="ff"><div class="fl">Absenteeism Rate %</div><input class="fi" type="number" step="0.1" id="f-abs" placeholder="6.8"></div>
+      <div class="ff"><div class="fl">Absence Cost ₹L/month</div><input class="fi" type="number" step="0.1" id="f-asc" placeholder="14.2"></div>
+      <div class="ff"><div class="fl">Psych Safety Index %</div><input class="fi" type="number" id="f-psy" placeholder="58"></div>
+      <div class="ff"><div class="fl">Promoters % (eNPS)</div><input class="fi" type="number" id="f-enp" placeholder="34"></div>
+      <div class="ff"><div class="fl">Detractors % (eNPS)</div><input class="fi" type="number" id="f-end" placeholder="52"></div>
+      <div class="ff"><div class="fl">Sentiment — Positive %</div><input class="fi" type="number" id="f-sp" placeholder="41"></div>
+      <div class="ff"><div class="fl">Sentiment — Neutral %</div><input class="fi" type="number" id="f-sn" placeholder="28"></div>
+      <div class="ff"><div class="fl">Sentiment — Negative %</div><input class="fi" type="number" id="f-sneg" placeholder="31"></div>
+      <div class="ff"><div class="fl">Unplanned Absence Days (FM)</div><input class="fi" type="number" id="f-abfm" placeholder="320"></div>
+      <div class="ff"><div class="fl">Unplanned Absence Days (PM)</div><input class="fi" type="number" id="f-abpm" placeholder="140"></div>
+      <div class="ff"><div class="fl">Unplanned Absence Days (Hosp)</div><input class="fi" type="number" id="f-abho" placeholder="580"></div>
+    </div></div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save</button></div>
+  </div>
+
+  <!-- S5 Performance -->
+  <div class="de-sec" id="de-s5">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>5. Performance & Development</div><div class="fgrid">
+      <div class="ff"><div class="fl">A-Players %</div><input class="fi" type="number" step="0.1" id="f-apl" placeholder="12"></div>
+      <div class="ff"><div class="fl">Training Completion %</div><input class="fi" type="number" id="f-trc" placeholder="74"></div>
+      <div class="ff"><div class="fl">Training ROI (x)</div><input class="fi" type="number" step="0.1" id="f-ldr" placeholder="1.8"></div>
+      <div class="ff"><div class="fl">Internal Mobility %</div><input class="fi" type="number" step="0.1" id="f-mob" placeholder="22"></div>
+      <div class="ff"><div class="fl">PMS Completion %</div><input class="fi" type="number" id="f-pms" placeholder="84"></div>
+      <div class="ff"><div class="fl">Promotion Velocity %</div><input class="fi" type="number" step="0.1" id="f-prv" placeholder="8.4"></div>
+      <div class="ff"><div class="fl">Training Hrs FM</div><input class="fi" type="number" id="f-thfm" placeholder="980"></div>
+      <div class="ff"><div class="fl">Training Hrs PM</div><input class="fi" type="number" id="f-thpm" placeholder="620"></div>
+      <div class="ff"><div class="fl">Training Hrs Hosp</div><input class="fi" type="number" id="f-thho" placeholder="1240"></div>
+      <div class="ff"><div class="fl">Avg Assessment Score</div><input class="fi" type="number" step="0.1" id="f-tsc" placeholder="78.4"></div>
+      <div class="ff"><div class="fl">Succession Coverage %</div><input class="fi" type="number" id="f-scc" placeholder="48"></div>
+      <div class="ff"><div class="fl">Leadership Pipeline (count)</div><input class="fi" type="number" id="f-lpc" placeholder="22"></div>
+    </div></div>
+    <div class="fsec"><div class="ftitle"><span class="fdot" style="background:var(--b)"></span>5b. 9-Box Talent Grid Counts</div>
+      <div style="overflow-x:auto">
+        <table class="de-tbl" id="nbox-tbl">
+          <thead><tr><th>Cell</th><th>Performance</th><th>Potential</th><th>Count</th><th>Key Names (optional)</th></tr></thead>
+          <tbody>
+            <tr><td><span style="color:var(--g);font-weight:700">★ Star</span></td><td>High</td><td>High</td><td><input class="fi" type="number" id="nb-hh" placeholder="24" style="width:60px"></td><td><input class="fi" type="text" id="nb-hh-n" placeholder="Rajesh K., Meera S." style="flex:1"></td></tr>
+            <tr><td><span style="color:var(--b)">◆ High Potential</span></td><td>Medium</td><td>High</td><td><input class="fi" type="number" id="nb-mh" placeholder="38" style="width:60px"></td><td><input class="fi" type="text" id="nb-mh-n" placeholder="" style="flex:1"></td></tr>
+            <tr><td><span style="color:var(--a)">▲ Growth</span></td><td>Low</td><td>High</td><td><input class="fi" type="number" id="nb-lh" placeholder="19" style="width:60px"></td><td><input class="fi" type="text" id="nb-lh-n" placeholder="" style="flex:1"></td></tr>
+            <tr><td><span style="color:var(--g)">■ Consistent Star</span></td><td>High</td><td>Medium</td><td><input class="fi" type="number" id="nb-hm" placeholder="52" style="width:60px"></td><td><input class="fi" type="text" id="nb-hm-n" placeholder="" style="flex:1"></td></tr>
+            <tr><td><span style="color:var(--tx2)">● Core Player</span></td><td>Medium</td><td>Medium</td><td><input class="fi" type="number" id="nb-mm" placeholder="310" style="width:60px"></td><td><input class="fi" type="text" id="nb-mm-n" placeholder="" style="flex:1"></td></tr>
+            <tr><td><span style="color:var(--a)">◐ Inconsistent</span></td><td>Low</td><td>Medium</td><td><input class="fi" type="number" id="nb-lm" placeholder="180" style="width:60px"></td><td><input class="fi" type="text" id="nb-lm-n" placeholder="" style="flex:1"></td></tr>
+            <tr><td><span style="color:var(--b)">↑ Evolving</span></td><td>High</td><td>Low</td><td><input class="fi" type="number" id="nb-hl" placeholder="74" style="width:60px"></td><td><input class="fi" type="text" id="nb-hl-n" placeholder="" style="flex:1"></td></tr>
+            <tr><td><span style="color:var(--tx3)">○ Steady</span></td><td>Medium</td><td>Low</td><td><input class="fi" type="number" id="nb-ml" placeholder="890" style="width:60px"></td><td><input class="fi" type="text" id="nb-ml-n" placeholder="" style="flex:1"></td></tr>
+            <tr><td><span style="color:var(--r)">⚠ Under Performer</span></td><td>Low</td><td>Low</td><td><input class="fi" type="number" id="nb-ll" placeholder="260" style="width:60px"></td><td><input class="fi" type="text" id="nb-ll-n" placeholder="" style="flex:1"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="fsec"><div class="ftitle"><span class="fdot" style="background:var(--p)"></span>5c. Succession Pipeline (by critical role)</div>
+      <div style="overflow-x:auto">
+        <table class="de-tbl" id="succ-tbl">
+          <thead><tr><th>Critical Role</th><th>Vertical</th><th>Ready Now</th><th>Ready 1yr</th><th>Ready 2yr</th><th>Incumbent Risk</th><th></th></tr></thead>
+          <tbody id="succ-tbody"></tbody>
+        </table>
+      </div>
+      <button class="btn btn-gh" style="margin-top:8px" onclick="addSuccRow()">+ Add Role</button>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save</button></div>
+  </div>
+
+  <!-- S6 Training Budget -->
+  <div class="de-sec" id="de-s6">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>6. Training Budget (Monthly ₹)</div><div class="fgrid">
+      <div class="ff"><div class="fl">Total Training Budget ₹</div><input class="fi" type="number" id="f-tbu" placeholder="1200000"></div>
+      <div class="ff"><div class="fl">Actual Training Spend ₹</div><input class="fi" type="number" id="f-tsp" placeholder="1098400"></div>
+      <div class="ff"><div class="fl">Technical / Trade Budget ₹</div><input class="fi" type="number" id="f-tbt" placeholder="420000"></div>
+      <div class="ff"><div class="fl">Technical / Trade Actual ₹</div><input class="fi" type="number" id="f-tat" placeholder="396000"></div>
+      <div class="ff"><div class="fl">Manager Effectiveness Budget ₹</div><input class="fi" type="number" id="f-tbm" placeholder="260000"></div>
+      <div class="ff"><div class="fl">Manager Effectiveness Actual ₹</div><input class="fi" type="number" id="f-tam" placeholder="240000"></div>
+      <div class="ff"><div class="fl">Compliance / Statutory Budget ₹</div><input class="fi" type="number" id="f-tbc" placeholder="120000"></div>
+      <div class="ff"><div class="fl">Compliance / Statutory Actual ₹</div><input class="fi" type="number" id="f-tac" placeholder="92000"></div>
+      <div class="ff"><div class="fl">Leadership Budget ₹</div><input class="fi" type="number" id="f-tbl" placeholder="380000"></div>
+      <div class="ff"><div class="fl">Leadership Actual ₹</div><input class="fi" type="number" id="f-tal" placeholder="360000"></div>
+      <div class="ff"><div class="fl">Safety / OSH Budget ₹</div><input class="fi" type="number" id="f-tbs" placeholder="80000"></div>
+      <div class="ff"><div class="fl">Safety / OSH Actual ₹</div><input class="fi" type="number" id="f-tas" placeholder="70400"></div>
+      <div class="ff"><div class="fl">Soft Skills Budget ₹</div><input class="fi" type="number" id="f-tbss" placeholder="55000"></div>
+      <div class="ff"><div class="fl">Soft Skills Actual ₹</div><input class="fi" type="number" id="f-tass" placeholder="52800"></div>
+      <div class="ff"><div class="fl">Digital / HRMS Budget ₹</div><input class="fi" type="number" id="f-tbdg" placeholder="20000"></div>
+      <div class="ff"><div class="fl">Digital / HRMS Actual ₹</div><input class="fi" type="number" id="f-tadg" placeholder="18000"></div>
+      <div class="ff"><div class="fl">FM Training Budget ₹</div><input class="fi" type="number" id="f-tbfm" placeholder="480000"></div>
+      <div class="ff"><div class="fl">FM Training Actual ₹</div><input class="fi" type="number" id="f-tafm" placeholder="450000"></div>
+      <div class="ff"><div class="fl">PM Training Budget ₹</div><input class="fi" type="number" id="f-tbpm" placeholder="320000"></div>
+      <div class="ff"><div class="fl">PM Training Actual ₹</div><input class="fi" type="number" id="f-tapm" placeholder="304000"></div>
+      <div class="ff"><div class="fl">Hosp Training Budget ₹</div><input class="fi" type="number" id="f-tbho" placeholder="400000"></div>
+      <div class="ff"><div class="fl">Hosp Training Actual ₹</div><input class="fi" type="number" id="f-taho" placeholder="344400"></div>
+    </div></div>
+    <div class="fsec"><div class="ftitle"><span class="fdot" style="background:var(--b)"></span>6b. Training Programmes (add / edit)</div>
+      <div style="overflow-x:auto">
+        <table class="de-tbl" id="prog-tbl">
+          <thead><tr><th>Programme</th><th>Category</th><th>Vertical</th><th>Mandatory</th><th>Hrs</th><th>Budget ₹</th><th>Actual ₹</th><th>Enrolled</th><th>Completed</th><th>Score</th><th>Lift %</th><th></th></tr></thead>
+          <tbody id="prog-tbody"></tbody>
+        </table>
+      </div>
+      <button class="btn btn-gh" style="margin-top:8px" onclick="addProgRow()">+ Add Programme</button>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save All</button></div>
+  </div>
+
+  <!-- S7 Compensation -->
+  <div class="de-sec" id="de-s7">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>7. Compensation & DEI</div><div class="fgrid">
+      <div class="ff"><div class="fl">Avg Total Comp ₹</div><input class="fi" type="number" id="f-avc" placeholder="38400"></div>
+      <div class="ff"><div class="fl">Gender Pay Gap %</div><input class="fi" type="number" step="0.1" id="f-gpg" placeholder="18.4"></div>
+      <div class="ff"><div class="fl">Compa-Ratio</div><input class="fi" type="number" step="0.01" id="f-cmp" placeholder="0.92"></div>
+      <div class="ff"><div class="fl">Women in Leadership %</div><input class="fi" type="number" step="0.1" id="f-wil" placeholder="22"></div>
+      <div class="ff"><div class="fl">Payroll Accuracy %</div><input class="fi" type="number" step="0.1" id="f-pac" placeholder="99.1"></div>
+      <div class="ff"><div class="fl">On-Time Disbursement %</div><input class="fi" type="number" step="0.1" id="f-pot" placeholder="100"></div>
+      <div class="ff"><div class="fl">Payroll Errors (count)</div><input class="fi" type="number" id="f-per" placeholder="17"></div>
+      <div class="ff"><div class="fl">Reversal %</div><input class="fi" type="number" step="0.1" id="f-prv2" placeholder="0.5"></div>
+      <div class="ff"><div class="fl">Total Monthly Payroll ₹Cr</div><input class="fi" type="number" step="0.1" id="f-ptt" placeholder="4.8"></div>
+      <div class="ff"><div class="fl">OT Cost ₹L/month</div><input class="fi" type="number" id="f-otc" placeholder="22"></div>
+    </div></div>
+    <div class="fsec"><div class="ftitle"><span class="fdot" style="background:var(--b)"></span>7b. Compa-Ratio & Pay Gap by Band</div>
+      <div style="overflow-x:auto">
+        <table class="de-tbl" id="comp-tbl">
+          <thead><tr><th>Band</th><th>Level</th><th>Avg CTC ₹</th><th>Midpoint ₹</th><th>Compa-Ratio</th><th>Male Avg ₹</th><th>Female Avg ₹</th><th>Pay Gap %</th></tr></thead>
+          <tbody>
+            <tr><td>Band 1</td><td>Frontline / Ops</td><td><input class="fi" type="number" id="cb1-avg" placeholder="18500" style="width:90px"></td><td><input class="fi" type="number" id="cb1-mid" placeholder="20000" style="width:90px"></td><td><input class="fi" type="number" step="0.01" id="cb1-cr" placeholder="0.92" style="width:60px"></td><td><input class="fi" type="number" id="cb1-m" placeholder="19000" style="width:90px"></td><td><input class="fi" type="number" id="cb1-f" placeholder="17200" style="width:90px"></td><td><input class="fi" type="number" step="0.1" id="cb1-g" placeholder="9.5" style="width:60px"></td></tr>
+            <tr><td>Band 2</td><td>Supervisor / Exec</td><td><input class="fi" type="number" id="cb2-avg" placeholder="32000" style="width:90px"></td><td><input class="fi" type="number" id="cb2-mid" placeholder="35000" style="width:90px"></td><td><input class="fi" type="number" step="0.01" id="cb2-cr" placeholder="0.91" style="width:60px"></td><td><input class="fi" type="number" id="cb2-m" placeholder="33500" style="width:90px"></td><td><input class="fi" type="number" id="cb2-f" placeholder="29800" style="width:90px"></td><td><input class="fi" type="number" step="0.1" id="cb2-g" placeholder="11.0" style="width:60px"></td></tr>
+            <tr><td>Band 3</td><td>Manager</td><td><input class="fi" type="number" id="cb3-avg" placeholder="58000" style="width:90px"></td><td><input class="fi" type="number" id="cb3-mid" placeholder="62000" style="width:90px"></td><td><input class="fi" type="number" step="0.01" id="cb3-cr" placeholder="0.94" style="width:60px"></td><td><input class="fi" type="number" id="cb3-m" placeholder="60200" style="width:90px"></td><td><input class="fi" type="number" id="cb3-f" placeholder="51800" style="width:90px"></td><td><input class="fi" type="number" step="0.1" id="cb3-g" placeholder="14.0" style="width:60px"></td></tr>
+            <tr><td>Band 4</td><td>Senior Manager</td><td><input class="fi" type="number" id="cb4-avg" placeholder="95000" style="width:90px"></td><td><input class="fi" type="number" id="cb4-mid" placeholder="100000" style="width:90px"></td><td><input class="fi" type="number" step="0.01" id="cb4-cr" placeholder="0.95" style="width:60px"></td><td><input class="fi" type="number" id="cb4-m" placeholder="97000" style="width:90px"></td><td><input class="fi" type="number" id="cb4-f" placeholder="82000" style="width:90px"></td><td><input class="fi" type="number" step="0.1" id="cb4-g" placeholder="15.5" style="width:60px"></td></tr>
+            <tr><td>Band 5</td><td>Director / HOD</td><td><input class="fi" type="number" id="cb5-avg" placeholder="165000" style="width:90px"></td><td><input class="fi" type="number" id="cb5-mid" placeholder="175000" style="width:90px"></td><td><input class="fi" type="number" step="0.01" id="cb5-cr" placeholder="0.94" style="width:60px"></td><td><input class="fi" type="number" id="cb5-m" placeholder="168000" style="width:90px"></td><td><input class="fi" type="number" id="cb5-f" placeholder="138000" style="width:90px"></td><td><input class="fi" type="number" step="0.1" id="cb5-g" placeholder="17.9" style="width:60px"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save</button></div>
+  </div>
+
+  <!-- S8 Financial -->
+  <div class="de-sec" id="de-s8">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>8. Financial Impact</div><div class="fgrid">
+      <div class="ff"><div class="fl">Turnover Cost ₹Cr/yr</div><input class="fi" type="number" step="0.1" id="f-tuc" placeholder="8.4"></div>
+      <div class="ff"><div class="fl">Workforce Cost % Revenue</div><input class="fi" type="number" step="0.1" id="f-wcr" placeholder="34.2"></div>
+      <div class="ff"><div class="fl">Revenue per Employee ₹L</div><input class="fi" type="number" step="0.1" id="f-rpe" placeholder="2.18"></div>
+      <div class="ff"><div class="fl">Vacancy Cost ₹L/month</div><input class="fi" type="number" id="f-vco" placeholder="38"></div>
+      <div class="ff"><div class="fl">HR ROI (x)</div><input class="fi" type="number" step="0.1" id="f-hri" placeholder="2.1"></div>
+      <div class="ff"><div class="fl">Skills Gap Cost ₹Cr/yr</div><input class="fi" type="number" step="0.1" id="f-sgc" placeholder="3.2"></div>
+      <div class="ff"><div class="fl">Total Payroll ₹Cr/yr</div><input class="fi" type="number" step="0.1" id="f-tpy" placeholder="57.6"></div>
+      <div class="ff"><div class="fl">HR Dept Cost ₹L</div><input class="fi" type="number" id="f-hdc" placeholder="42"></div>
+      <div class="ff"><div class="fl">Absenteeism Cost ₹L</div><input class="fi" type="number" step="0.1" id="f-abc" placeholder="14.2"></div>
+      <div class="ff"><div class="fl">OT Cost ₹L</div><input class="fi" type="number" id="f-otl" placeholder="22"></div>
+      <div class="ff"><div class="fl">Recruitment Spend ₹L</div><input class="fi" type="number" step="0.1" id="f-rsp" placeholder="16.9"></div>
+      <div class="ff"><div class="fl">L&D Spend ₹L</div><input class="fi" type="number" step="0.1" id="f-ldsp" placeholder="11.0"></div>
+    </div></div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save</button></div>
+  </div>
+
+  <!-- S9 Welfare Spend -->
+  <div class="de-sec" id="de-s9">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>9. Employee Welfare Monthly Spend (₹)</div><div class="fgrid">
+      <div class="ff"><div class="fl">Birthday celebrations</div><input class="fi" type="number" id="f-wb" placeholder="18500"></div>
+      <div class="ff"><div class="fl">Team events & offsites</div><input class="fi" type="number" id="f-we" placeholder="85000"></div>
+      <div class="ff"><div class="fl">Rewards & recognition</div><input class="fi" type="number" id="f-wr" placeholder="62000"></div>
+      <div class="ff"><div class="fl">Town halls & meetings</div><input class="fi" type="number" id="f-wm" placeholder="34000"></div>
+      <div class="ff"><div class="fl">Festive gifts & hampers</div><input class="fi" type="number" id="f-wg" placeholder="48000"></div>
+      <div class="ff"><div class="fl">Health & wellness</div><input class="fi" type="number" id="f-wh" placeholder="41000"></div>
+      <div class="ff"><div class="fl">Learning treats</div><input class="fi" type="number" id="f-wl" placeholder="12000"></div>
+      <div class="ff"><div class="fl">Farewell & onboarding kits</div><input class="fi" type="number" id="f-wf" placeholder="28000"></div>
+      <div class="ff"><div class="fl">Sports & recreation</div><input class="fi" type="number" id="f-ws" placeholder="22000"></div>
+      <div class="ff"><div class="fl">CSR & volunteering</div><input class="fi" type="number" id="f-wc" placeholder="15000"></div>
+      <div class="ff"><div class="fl">Total welfare budget ₹</div><input class="fi" type="number" id="f-wbu" placeholder="400000"></div>
+      <div class="ff"><div class="fl">Events count</div><input class="fi" type="number" id="f-wec" placeholder="22"></div>
+      <div class="ff"><div class="fl">Total participants</div><input class="fi" type="number" id="f-wpa" placeholder="680"></div>
+      <div class="ff"><div class="fl">Avg impact score /10</div><input class="fi" type="number" step="0.1" id="f-wim" placeholder="7.4"></div>
+    </div></div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMonth()">💾 Save</button></div>
+  </div>
+
+  <!-- S10 Welfare Events -->
+  <div class="de-sec" id="de-s10">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>10. Welfare Events Log</div>
+      <div style="overflow-x:auto">
+        <table class="de-tbl" id="wevt-tbl">
+          <thead><tr><th>Date</th><th>Event Name</th><th>Category</th><th>Vertical</th><th>Participants</th><th>Actual ₹</th><th>Budget ₹</th><th>Impact /10</th><th>By</th><th></th></tr></thead>
+          <tbody id="wevt-tbody"></tbody>
+        </table>
+      </div>
+      <button class="btn btn-gh" style="margin-top:8px" onclick="addWelfareRow()">+ Add Event</button>
+      <div style="margin-top:6px;font-size:10px;color:var(--tx3)">Changes save automatically to the welfare log. Also update Section 9 monthly totals above.</div>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveWelfareRows()">💾 Save Events</button></div>
+  </div>
+
+  <!-- S11 Recruiters -->
+  <div class="de-sec" id="de-s11">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>11. Recruiter Performance Detail</div>
+      <div style="overflow-x:auto">
+        <table class="de-tbl" id="rec2-tbl">
+          <thead><tr><th>Recruiter</th><th>Vertical</th><th>Fills</th><th>TTF (days)</th><th>QoH /10</th><th>OAR %</th><th>Grade /10</th><th>Hires FM</th><th>Hires PM</th><th>Hires Hosp</th><th></th></tr></thead>
+          <tbody id="rec2-tbody"></tbody>
+        </table>
+      </div>
+      <button class="btn btn-gh" style="margin-top:8px" onclick="addRecruiter2Row()">+ Add Recruiter</button>
+      <div style="font-size:10px;color:var(--tx3);margin-top:6px">Saved separately — feeds Recruiter Effectiveness Matrix on the dashboard.</div>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveRecruiterRows()">💾 Save Recruiters</button></div>
+  </div>
+
+  <!-- S12 Talent Grid (9-box names) -->
+  <div class="de-sec" id="de-s12">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>12. Individual Talent Placement — 9-Box</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
+        <div class="panel" style="border-color:var(--gd)"><div class="pt" style="color:var(--g)">★ Stars (High/High)</div><textarea class="fi" id="nb-stars" rows="4" placeholder="One name per line&#10;Rajesh K.&#10;Meera S." style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+        <div class="panel" style="border-color:var(--bd3)"><div class="pt" style="color:var(--b)">◆ High Potential (Med/High)</div><textarea class="fi" id="nb-hipot" rows="4" placeholder="One name per line" style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+        <div class="panel"><div class="pt" style="color:var(--a)">▲ Growth (Low/High)</div><textarea class="fi" id="nb-growth" rows="4" placeholder="One name per line" style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+        <div class="panel" style="border-color:var(--gd)"><div class="pt" style="color:var(--g)">■ Consistent Star (High/Med)</div><textarea class="fi" id="nb-cstar" rows="4" placeholder="One name per line" style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+        <div class="panel"><div class="pt">● Core Player (Med/Med)</div><textarea class="fi" id="nb-core" rows="4" placeholder="One name per line" style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+        <div class="panel" style="border-color:var(--ad)"><div class="pt" style="color:var(--a)">◐ Inconsistent (Low/Med)</div><textarea class="fi" id="nb-incon" rows="4" placeholder="One name per line" style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+        <div class="panel" style="border-color:var(--bd3)"><div class="pt" style="color:var(--b)">↑ Evolving (High/Low)</div><textarea class="fi" id="nb-evol" rows="4" placeholder="One name per line" style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+        <div class="panel"><div class="pt" style="color:var(--tx2)">○ Steady (Med/Low)</div><textarea class="fi" id="nb-steady" rows="4" placeholder="One name per line" style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+        <div class="panel" style="border-color:var(--rd)"><div class="pt" style="color:var(--r)">⚠ Under Performer (Low/Low)</div><textarea class="fi" id="nb-under" rows="4" placeholder="One name per line" style="resize:vertical;width:100%;font-size:11px"></textarea></div>
+      </div>
+      <div style="font-size:10px;color:var(--tx3)">Enter one employee name per line. These names populate the 9-box detail view on the Performance dashboard.</div>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="save9Box()">💾 Save Talent Grid</button></div>
+  </div>
+
+  <!-- S13 Training Matrix -->
+  <div class="de-sec" id="de-s13">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>13. Employee Training Matrix</div>
+      <div style="font-size:10px;color:var(--tx3);margin-bottom:8px">Status: ✓ Completed &nbsp;|&nbsp; ◑ In Progress &nbsp;|&nbsp; ○ Not Started &nbsp;|&nbsp; ! Overdue &nbsp;|&nbsp; — Not Applicable</div>
+      <div style="overflow-x:auto" id="mx-wrap">
+        <table class="de-tbl" id="mx-tbl">
+          <thead><tr id="mx-head"></tr></thead>
+          <tbody id="mx-tbody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn btn-gh" onclick="addMxEmployee()">+ Add Employee</button>
+        <button class="btn btn-gh" onclick="addMxProgramme()">+ Add Programme</button>
+        <button class="btn btn-gh" onclick="fillAllCompleted()">✓ Mark All Completed</button>
+      </div>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveMxRows()">💾 Save Matrix</button></div>
+  </div>
+
+  <!-- S14 Goals -->
+  <div class="de-sec" id="de-s14">
+    <div class="fsec"><div class="ftitle"><span class="fdot"></span>14. HR Goals & Targets</div>
+      <div style="overflow-x:auto">
+        <table class="de-tbl" id="goals-tbl">
+          <thead><tr><th>Goal</th><th>Category</th><th>Current</th><th>Target</th><th>Progress %</th><th>Deadline</th><th>Owner</th><th>Priority</th><th></th></tr></thead>
+          <tbody id="goals-tbody"></tbody>
+        </table>
+      </div>
+      <button class="btn btn-gh" style="margin-top:8px" onclick="addGoalRow()">+ Add Goal</button>
+    </div>
+    <div class="de-save-row"><button class="btn btn-g" onclick="saveGoalRows()">💾 Save Goals</button></div>
+  </div>
+
+</div><!-- /data-entry -->
+
+</div><!-- /main -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ===================== DATA =====================
+const MO = ['Oct 25','Nov 25','Dec 25','Jan 26','Feb 26','Mar 26','Apr 26'];
+const MK = ['2025-10','2025-11','2025-12','2026-01','2026-02','2026-03','2026-04'];
+
+const D0 = {
+  hc:1847,hcp:1900,fte:52,con:38,pt:7,gig:3,vac:8.4,ski:54,ifr:22,cvb:103.4,
+  tfm:52,tpm:31,tho:26,cph:41200,oar:71,qoh:6.8,ithr:9.4,csat:3.6,aged:48,
+  vt:28.4,it:4.2,fya:34,ava:68,flr:214,afm:24,apm:14,aho:38,
+  efm:-14,epm:11,eho:-24,eng:63,pul:61,abs:6.8,asc:14.2,psy:58,
+  apl:12,trc:74,ldr:1.8,mob:22,pms:84,prv:8.4,thfm:980,thpm:620,thho:1240,tsc:78.4,
+  avc:38400,gpg:18.4,cmp:0.92,wil:22,pac:99.1,pot:100,per:17,prv2:0.5,ptt:4.8,otc:22,
+  tuc:8.4,wcr:34.2,rpe:2.18,vco:38,hri:2.1,sgc:3.2,
+  wb:18500,we:85000,wr:62000,wm:34000,wg:48000,wh:41000,wl:12000,wf:28000,ws:22000,wc:15000,wbu:400000,wec:22,wpa:680,wim:7.4,
+  tbu:1200000,tsp:1098400,tbt:420000,tat:396000,tbm:260000,tam:240000,tbc:120000,tac:92000,tbl:380000,tal:360000,tbs:80000,tas:70400,
+  tbfm:480000,tafm:450000,tbpm:320000,tapm:304000,tbho:400000,taho:344400
+};
+
+// Field-to-key map for data entry form
+const FM = {
+  'f-hc':'hc','f-hcp':'hcp','f-fte':'fte','f-con':'con','f-pt':'pt','f-gig':'gig','f-vac':'vac','f-ski':'ski','f-ifr':'ifr','f-cvb':'cvb',
+  'f-tfm':'tfm','f-tpm':'tpm','f-tho':'tho','f-cph':'cph','f-oar':'oar','f-qoh':'qoh','f-ithr':'ithr','f-csat':'csat','f-aged':'aged',
+  'f-vt':'vt','f-it':'it','f-fya':'fya','f-ava':'ava','f-flr':'flr','f-afm':'afm','f-apm':'apm','f-aho':'aho',
+  'f-efm':'efm','f-epm':'epm','f-eho':'eho','f-eng':'eng','f-pul':'pul','f-abs':'abs','f-asc':'asc','f-psy':'psy',
+  'f-apl':'apl','f-trc':'trc','f-ldr':'ldr','f-mob':'mob','f-pms':'pms','f-prv':'prv','f-thfm':'thfm','f-thpm':'thpm','f-thho':'thho','f-tsc':'tsc',
+  'f-avc':'avc','f-gpg':'gpg','f-cmp':'cmp','f-wil':'wil','f-pac':'pac','f-pot':'pot','f-per':'per','f-prv2':'prv2','f-ptt':'ptt','f-otc':'otc',
+  'f-tuc':'tuc','f-wcr':'wcr','f-rpe':'rpe','f-vco':'vco','f-hri':'hri','f-sgc':'sgc',
+  'f-wb':'wb','f-we':'we','f-wr':'wr','f-wm':'wm','f-wg':'wg','f-wh':'wh','f-wl':'wl','f-wf':'wf','f-ws':'ws','f-wc':'wc','f-wbu':'wbu','f-wec':'wec','f-wpa':'wpa','f-wim':'wim',
+  'f-tbu':'tbu','f-tsp':'tsp','f-tbt':'tbt','f-tat':'tat','f-tbm':'tbm','f-tam':'tam','f-tbc':'tbc','f-tac':'tac','f-tbl':'tbl','f-tal':'tal','f-tbs':'tbs','f-tas':'tas',
+  'f-tbfm':'tbfm','f-tafm':'tafm','f-tbpm':'tbpm','f-tapm':'tapm','f-tbho':'tbho','f-taho':'taho'
+};
+
+// ===================== FIREBASE CACHE LAYER =====================
+// All data lives in window._cache (in-memory), synced async to Firestore.
+// Key names map 1-to-1 with old localStorage keys.
+window._cache = {
+  hr_data: {}, hr_data_seeded: false,
+  hr_wf_evts: [], hr_wf_seeded: false,
+  hr_tr_progs: [], hr_tr_seeded: false,
+  hr_tr_mx: [],
+  hr_goals: [], hr_goals_seeded: false,
+  hr_recruiters: [], hr_succ: [], hr_9box: {}
+};
+
+// ── Load ALL keys from Firestore into cache ──────────────────────────────────
+// All data is stored in collection "hr_shared" (one shared database for all managers)
+window.fbLoadAllData = async function() {
+  var db = firebase.firestore();
+  var keys = ['hr_data','hr_data_seeded','hr_wf_evts','hr_wf_seeded',
+               'hr_tr_progs','hr_tr_seeded','hr_tr_mx',
+               'hr_goals','hr_goals_seeded','hr_recruiters','hr_succ','hr_9box'];
+  var bar = document.getElementById('fb-bar');
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    try {
+      var snap = await db.collection('hr_shared').doc(k).get();
+      if (snap.exists) {
+        var val = snap.data().value;
+        window._cache[k] = (typeof val === 'string') ? JSON.parse(val) : val;
+      }
+    } catch(e) { /* key doesn't exist yet, keep default */ }
+    if (bar) bar.style.width = Math.round(((i+1)/keys.length)*100)+'%';
+  }
+};
+
+// Save a single key to Firestore (fire-and-forget)
+function fbSave(key, value) {
+  firebase.firestore().collection('hr_shared').doc(key)
+    .set({ value: JSON.stringify(value) })
+    .catch(function(e){ console.warn('Firestore save error:', e); });
+}
+
+// ── Storage API (cache-backed, writes to Firestore) ──────────────────────────
+function allData()      { return window._cache.hr_data || {}; }
+function saveAllData(d) { window._cache.hr_data = d; fbSave('hr_data', d); }
+
+function getEvents()    { return window._cache.hr_wf_evts || []; }
+function saveEvents(a)  { window._cache.hr_wf_evts = a; fbSave('hr_wf_evts', a); }
+
+function getProgs()     { return window._cache.hr_tr_progs || []; }
+function saveProgs(a)   { window._cache.hr_tr_progs = a; fbSave('hr_tr_progs', a); }
+
+function getMx()        { return window._cache.hr_tr_mx || []; }
+function saveMx(a)      { window._cache.hr_tr_mx = a; fbSave('hr_tr_mx', a); }
+
+function getGoals()     { return window._cache.hr_goals || []; }
+function saveGoals(a)   { window._cache.hr_goals = a; fbSave('hr_goals', a); }
+
+// ── Password gate (no Firebase Auth needed) ──────────────────────────────────
+async function fbSignIn() {
+  var pw = document.getElementById('pw-input').value;
+  var err = document.getElementById('pw-error');
+  if (pw !== window.ACCESS_PASSWORD) {
+    err.style.display = 'block';
+    document.getElementById('pw-input').value = '';
+    return;
+  }
+  err.style.display = 'none';
+  document.getElementById('fb-login-overlay').style.display = 'none';
+  document.getElementById('fb-loading').style.display = 'flex';
+  document.getElementById('fb-bar').style.width = '0%';
+  // Load data from Firestore
+  await window.fbLoadAllData();
+  document.getElementById('fb-loading').style.display = 'none';
+  // Show logged-in state
+  document.getElementById('fb-user-name').textContent = 'Manager';
+  document.getElementById('fb-user-info').style.display = 'flex';
+  // Init app
+  seedData(); seedEvents(); seedGoals(); buildSelectors(); renderSuccRows(); drawOverview();
+}
+
+function fbSignOut() {
+  window._cache = { hr_data:{}, hr_data_seeded:false, hr_wf_evts:[], hr_wf_seeded:false,
+    hr_tr_progs:[], hr_tr_seeded:false, hr_tr_mx:[], hr_goals:[], hr_goals_seeded:false,
+    hr_recruiters:[], hr_succ:[], hr_9box:{} };
+  document.getElementById('fb-user-info').style.display = 'none';
+  document.getElementById('fb-login-overlay').style.display = 'flex';
+  document.getElementById('pw-input').value = '';
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+function curMK() { return document.getElementById('ov-sel') ? (document.getElementById('ov-sel').value || MK[MK.length-2]) : MK[MK.length-2]; }
+function curD() { var d = allData(); return d[curMK()] || {...D0}; }
+function winMK(mk) {
+  var i = MK.indexOf(mk);
+  return MK.slice(Math.max(0,i-5), i+1);
+}
+function winLbls(mk) {
+  var i = MK.indexOf(mk);
+  return MO.slice(Math.max(0,i-5), i+1);
+}
+function winVals(mk, key) {
+  var d = allData();
+  return winMK(mk).map(function(k) { return (d[k] || D0)[key] || D0[key]; });
+}
+
+// ===================== SEED DATA =====================
+function seedData() {
+  if (window._cache.hr_data_seeded) return;
+  var store = {};
+  MK.forEach(function(k, i) {
+    var d = Object.assign({}, D0);
+    var v = (i - 2) * 0.5;
+    d.vt = parseFloat((D0.vt + v * 0.8).toFixed(1));
+    d.cph = Math.round(D0.cph + v * 200);
+    d.eng = Math.round(D0.eng - v * 0.5);
+    d.hc = Math.round(D0.hc + i * 7);
+    d.pac = parseFloat((99.4 - Math.abs(3-i) * 0.4).toFixed(1));
+    d.pot = i === 3 ? 96.4 : 100;
+    d.per = i === 3 ? 51 : Math.round(11 + i * 1.5);
+    d.efm = Math.round(-4 - i * 1.8);
+    d.epm = Math.round(6 + i * 0.8);
+    d.eho = Math.round(-12 - i * 2);
+    d.asc = parseFloat((3.2 + i * 1.8).toFixed(1));
+    d.thfm = Math.round(980 + i * 15);
+    d.thpm = Math.round(620 + i * 8);
+    d.thho = Math.round(1240 + i * 20);
+    store[k] = d;
+  });
+  saveAllData(store);
+  window._cache.hr_data_seeded = true; fbSave('hr_data_seeded', true);
+}
+
+function seedEvents() {
+  if (window._cache.hr_wf_seeded) return;
+  saveEvents([
+    {date:'2025-10-05',name:'Dussehra Team Lunch',cat:'Events',vert:'All',part:180,cost:72000,bud:70000,imp:8.2,by:'Priya S.'},
+    {date:'2025-10-15',name:'October Birthday Celebrations',cat:'Birthday',vert:'All',part:12,cost:14400,bud:15000,imp:7.8,by:'HR Team'},
+    {date:'2025-11-01',name:'Diwali Gift Distribution',cat:'Gifts',vert:'All',part:1798,cost:179800,bud:180000,imp:9.1,by:'Admin'},
+    {date:'2025-11-12',name:'Star of Month — FM',cat:'Rewards',vert:'FM',part:3,cost:18000,bud:20000,imp:8.4,by:'Suresh K.'},
+    {date:'2025-11-15',name:'Q2 Town Hall',cat:'Meetings',vert:'All',part:420,cost:52000,bud:50000,imp:7.2,by:'CHRO'},
+    {date:'2025-12-10',name:'Year-end Celebration',cat:'Events',vert:'All',part:350,cost:122500,bud:120000,imp:9.3,by:'HR Head'},
+    {date:'2025-12-20',name:'Christmas Gifts — Hosp',cat:'Gifts',vert:'Hosp',part:430,cost:43000,bud:45000,imp:8.0,by:'Fatima N.'},
+    {date:'2026-01-08',name:'New Year Team Breakfast',cat:'Events',vert:'All',part:240,cost:36000,bud:35000,imp:8.6,by:'Priya S.'},
+    {date:'2026-01-22',name:'Employee of the Quarter',cat:'Rewards',vert:'All',part:9,cost:54000,bud:55000,imp:9.0,by:'HR Ops'},
+    {date:'2026-02-14',name:'Wellness Day — Yoga & Health Check',cat:'Health',vert:'All',part:380,cost:57000,bud:60000,imp:8.8,by:'Wellness Lead'},
+    {date:'2026-02-20',name:'Sports Tournament — FM vs PM',cat:'Sports',vert:'FM',part:60,cost:18000,bud:20000,imp:9.2,by:'Dev P.'},
+    {date:"2026-03-08",name:"Women's Day Celebration",cat:'Events',vert:'All',part:210,cost:42000,bud:40000,imp:9.0,by:'Priya S.'},
+    {date:'2026-03-15',name:'March Birthdays + Cake',cat:'Birthday',vert:'All',part:16,cost:19200,bud:20000,imp:7.6,by:'HR Team'},
+    {date:'2026-03-25',name:'Farewell Kit — 8 Exits',cat:'Farewell',vert:'All',part:8,cost:16000,bud:15000,imp:7.0,by:'Meena R.'},
+    {date:'2026-04-05',name:'CSR Tree Plantation Drive',cat:'CSR',vert:'All',part:120,cost:18000,bud:20000,imp:8.5,by:'CSR Lead'},
+    {date:'2026-04-10',name:'April Birthday Celebrations',cat:'Birthday',vert:'All',part:14,cost:16800,bud:18000,imp:7.9,by:'HR Team'},
+    {date:'2026-04-18',name:'Star Performer Awards — FM',cat:'Rewards',vert:'FM',part:5,cost:25000,bud:25000,imp:9.1,by:'Suresh K.'},
+    {date:'2026-04-22',name:'Q1 FY27 Kick-off Town Hall',cat:'Meetings',vert:'All',part:380,cost:57000,bud:55000,imp:7.8,by:'CHRO'},
+    {date:'2026-04-28',name:'Onboarding Welcome Kits',cat:'Farewell',vert:'All',part:34,cost:34000,bud:35000,imp:8.3,by:'Admin'}
+  ]);
+  window._cache.hr_wf_seeded = true; fbSave('hr_wf_seeded', true);
+}
+
+function seedTraining() {
+  if (window._cache.hr_tr_seeded) return;
+  saveProgs([
+    {name:'HVAC & MEP Certification',cat:'Technical / Trade',vert:'FM',mand:'Yes',hrs:40,bud:200000,cost:180000,enr:48,done:38,score:82,lift:28},
+    {name:'BMS Operations — Advanced',cat:'Technical / Trade',vert:'FM',mand:'Yes',hrs:24,bud:110000,cost:96000,enr:32,done:26,score:79,lift:22},
+    {name:'RERA Compliance & PM Law',cat:'Compliance / Statutory',vert:'PM',mand:'Yes',hrs:16,bud:70000,cost:64000,enr:45,done:43,score:88,lift:12},
+    {name:'People Leader Programme',cat:'Manager Effectiveness',vert:'All',mand:'No',hrs:32,bud:260000,cost:240000,enr:40,done:28,score:84,lift:35},
+    {name:'POSH & Workplace Ethics',cat:'Compliance / Statutory',vert:'All',mand:'Yes',hrs:4,bud:30000,cost:28000,enr:1847,done:1680,score:91,lift:8},
+    {name:'FSSAI Food Safety — Hosp',cat:'Safety / OSH',vert:'Hosp',mand:'Yes',hrs:8,bud:38000,cost:34400,enr:430,done:388,score:86,lift:14},
+    {name:'Guest Experience Excellence',cat:'Soft Skills',vert:'Hosp',mand:'No',hrs:12,bud:55000,cost:52800,enr:220,done:164,score:78,lift:18},
+    {name:'Revenue Management Mastery',cat:'Technical / Trade',vert:'Hosp',mand:'No',hrs:20,bud:65000,cost:60000,enr:18,done:14,score:81,lift:32},
+    {name:'OSH Code 2020 — FM Sites',cat:'Safety / OSH',vert:'FM',mand:'Yes',hrs:8,bud:40000,cost:36000,enr:112,done:84,score:77,lift:10},
+    {name:'HRMS & Digital Tools',cat:'Digital / HRMS',vert:'All',mand:'No',hrs:6,bud:20000,cost:18000,enr:340,done:280,score:74,lift:9},
+    {name:'Leadership Acceleration',cat:'Leadership',vert:'All',mand:'No',hrs:48,bud:380000,cost:360000,enr:24,done:16,score:87,lift:40},
+    {name:'Soft Services & HK SOP',cat:'Technical / Trade',vert:'FM',mand:'Yes',hrs:10,bud:32000,cost:30000,enr:80,done:68,score:83,lift:16}
+  ]);
+  var names = ['Rajesh K.','Meera S.','Akash P.','Divya R.','Anil T.','Sunita M.','Karan B.','Preethi N.','Mohan V.','Lakshmi D.','Ravi J.','Ananya C.','Vishal G.','Pooja H.','Santosh L.'];
+  var depts = ['FM','FM','FM','PM','PM','Hosp','Hosp','Hosp'];
+  var roles = ['MEP Tech','Site Supervisor','Soft Services','Leasing Exec','Portfolio Mgr','Front Office','HK Lead','F&B Supervisor'];
+  var mgrs  = ['Suresh K.','Arvind T.','Suresh K.','Kavya S.','Neha V.','Fatima N.','Deepak R.','Deepak R.'];
+  var statuses = ['Completed','In Progress','Not Started','Overdue'];
+  var mx = [];
+  for (var i = 0; i < 15; i++) {
+    var di = i % 8;
+    var emp = {id:'EMP-'+(1001+i),name:names[i],dept:depts[di],role:roles[di],mgr:mgrs[di],trainings:{}};
+    getProgs().forEach(function(p, pi) {
+      if (p.vert === 'All' || p.vert === emp.dept) {
+        emp.trainings[pi] = statuses[Math.floor(Math.random() * 4)];
+      }
+    });
+    mx.push(emp);
+  }
+  saveMx(mx);
+  window._cache.hr_tr_seeded = true; fbSave('hr_tr_seeded', true);
+}
+
+function seedGoals() {
+  if (window._cache.hr_goals_seeded) return;
+  saveGoals([
+    {name:'Voluntary Attrition Rate',cat:'Retention',cur:'28.4%',tgt:'18%',pct:36,dl:'2026-09',own:'Priya S.'},
+    {name:'Offer Acceptance Rate',cat:'Recruitment',cur:'71%',tgt:'85%',pct:55,dl:'2026-06',own:'Meena R.'},
+    {name:'eNPS — Hospitality',cat:'Engagement',cur:'-24',tgt:'+20',pct:22,dl:'2026-09',own:'HR Head'},
+    {name:'Cost per Hire',cat:'Recruitment',cur:'₹41,200',tgt:'₹32,000',pct:48,dl:'2026-06',own:'Rahul M.'},
+    {name:'Training ROI',cat:'Training',cur:'1.8x',tgt:'3.2x',pct:31,dl:'2026-12',own:'L&D Lead'},
+    {name:'Gender Pay Gap',cat:'Compensation',cur:'18.4%',tgt:'<5%',pct:28,dl:'2026-12',own:'CHRO'},
+    {name:'Payroll Accuracy',cat:'Compensation',cur:'99.1%',tgt:'99.8%',pct:88,dl:'2026-03',own:'Payroll'},
+    {name:'Internal Fill Rate',cat:'Recruitment',cur:'22%',tgt:'35%',pct:63,dl:'2026-09',own:'TA Head'},
+    {name:'Succession Coverage',cat:'Performance',cur:'48%',tgt:'80%',pct:60,dl:'2026-12',own:'HR Ops'},
+    {name:'Welfare Engagement Lift',cat:'Welfare',cur:'+4%',tgt:'+12%',pct:33,dl:'2026-09',own:'HR Head'}
+  ]);
+  window._cache.hr_goals_seeded = true; fbSave('hr_goals_seeded', true);
+}
+
+// ===================== CHARTS REGISTRY =====================
+var CH = {};
+function mc(id, cfg) {
+  if (CH[id]) { try { CH[id].destroy(); } catch(e){} delete CH[id]; }
+  var el = document.getElementById(id);
+  if (!el) return;
+  try { CH[id] = new Chart(el, cfg); } catch(e) { console.warn('Chart error', id, e); }
+}
+
+var GC = '#00d68f', AC = '#f5a623', RC = '#ff4d6d', BC = '#4d9fff', PC = '#a78bfa';
+var gridC = 'rgba(255,255,255,0.05)', tickC = '#4a5168';
+
+function baseOpts(extra) {
+  extra = extra || {};
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridC }, ticks: { color: tickC, font: { size: 9 } }, border: { color: 'rgba(255,255,255,0.06)' } },
+      y: { grid: { color: gridC }, ticks: { color: tickC, font: { size: 9 } }, border: { color: 'rgba(255,255,255,0.06)' } }
+    },
+    animation: { duration: 400 }
+  };
+}
+
+// ===================== UI HELPERS =====================
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+function h(v, good, warn, inv) {
+  if (inv) { return v <= good ? 'G' : v <= warn ? 'Y' : 'R'; }
+  return v >= good ? 'G' : v >= warn ? 'Y' : 'R';
+}
+function fmt(v, dec) { dec = dec === undefined ? 1 : dec; return isNaN(v) ? '-' : Number(v).toFixed(dec); }
+function kpi(container, list) {
+  var el = document.getElementById(container);
+  if (!el) return;
+  var hg = 0, ha = 0, hr = 0;
+  el.innerHTML = list.map(function(k) {
+    if (k.st === 'G') hg++; else if (k.st === 'Y') ha++; else if (k.st === 'R') hr++;
+    return '<div class="kc ' + (k.st||'') + '">' +
+      '<div class="kl">' + k.l + '</div>' +
+      '<div class="kv">' + k.v + '</div>' +
+      (k.s ? '<div class="ks">' + k.s + '</div>' : '') +
+      (k.ai ? '<div class="kai kai-' + (k.st||'a').toLowerCase() + '">' + k.ai + '</div>' : '') +
+      '</div>';
+  }).join('');
+  return {g:hg,a:ha,r:hr};
+}
+function bars(container, rows) {
+  var el = document.getElementById(container);
+  if (!el) return;
+  el.innerHTML = rows.map(function(r) {
+    var w = Math.min(100, Math.round((r.v / r.max) * 100));
+    return '<div class="brow"><div class="blbl">' + r.l + '</div>' +
+      '<div class="bwrap"><div class="bfill" style="width:' + w + '%;background:' + r.c + '">' + r.t + '</div></div>' +
+      '<div class="bval">' + r.val + '</div></div>';
+  }).join('');
+}
+
+function goTo(id, btn) {
+  document.querySelectorAll('.sec').forEach(function(s) { s.classList.remove('on'); });
+  document.querySelectorAll('.tb').forEach(function(b) { b.classList.remove('on'); });
+  var el = document.getElementById(id);
+  if (el) el.classList.add('on');
+  if (btn) btn.classList.add('on');
+  render(id);
+}
+function showModal(id) { var el = document.getElementById(id); if(el) el.style.display = 'block'; }
+function hideModal(id) { var el = document.getElementById(id); if(el) el.style.display = 'none'; }
+
+// ===================== SELECTORS =====================
+function buildSelectors() {
+  ['ov-sel','de-sel','wf-sel'].forEach(function(sid) {
+    var sel = document.getElementById(sid);
+    if (!sel) return;
+    sel.innerHTML = '';
+    MK.forEach(function(k, i) {
+      var o = document.createElement('option');
+      o.value = k; o.textContent = MO[i]; sel.appendChild(o);
+    });
+    sel.value = MK[MK.length - 2];
+  });
+}
+
+// ===================== RENDER DISPATCH =====================
+function render(id) {
+  if (id === 'overview') drawOverview();
+  else if (id === 'recruitment') drawRecruitment();
+  else if (id === 'retention') drawRetention();
+  else if (id === 'engagement') drawEngagement();
+  else if (id === 'performance') drawPerformance();
+  else if (id === 'compensation') drawCompensation();
+  else if (id === 'financial') drawFinancial();
+  else if (id === 'welfare') drawWelfare();
+  else if (id === 'training') drawTraining();
+  else if (id === 'goals') drawGoals();
+  else if (id === 'forecast') drawForecast();
+  else if (id === 'data-entry') populateForm();
+}
+function draw() { render('overview'); }
+
+// ===================== OVERVIEW =====================
+function drawOverview() {
+  var mk = curMK(), d = curD(), ad = allData();
+  var lbls = winLbls(mk);
+
+  var st = kpi('ov-kpis', [
+    {l:'Total headcount',v:d.hc,s:'Plan: '+d.hcp,st:h(d.hc,d.hcp*0.97,d.hcp*0.92)},
+    {l:'Vacancy rate',v:d.vac+'%',s:'Target <8%',st:h(d.vac,8,10,true),ai:d.vac>10?'3 critical roles at risk':''},
+    {l:'Internal fill rate',v:d.ifr+'%',s:'Target 20%',st:h(d.ifr,20,15)},
+    {l:'Skills coverage',v:d.ski+'%',s:'Target 80%',st:h(d.ski,70,55),ai:d.ski<60?'Gap widening':''},
+    {l:'Workforce cost vs budget',v:d.cvb+'%',s:'Budget 100%',st:h(d.cvb,101,105,true)},
+    {l:'Monthly payroll',v:'₹'+fmt(d.ptt)+'Cr',s:'',st:h(d.ptt,5,6,true)}
+  ]);
+  if (st) {
+    var eg = document.getElementById('hg'), ea = document.getElementById('ha'), er = document.getElementById('hr');
+    if(eg) eg.textContent = st.g + ' On Track';
+    if(ea) ea.textContent = st.a + ' Watch';
+    if(er) er.textContent = st.r + ' Critical';
+  }
+
+  var al = document.getElementById('ov-alerts');
+  if (al) {
+    var html = '';
+    if (d.vt > 25) html += '<div class="alert al-r"><span>▲</span><span><strong>Critical:</strong> Attrition '+fmt(d.vt,1)+'% — ₹'+fmt(d.vt*d.hc/100*1.5,1)+'L replacement cost.</span></div>';
+    if (d.vac > 10) html += '<div class="alert al-a"><span>◆</span><span><strong>Watch:</strong> Vacancy '+fmt(d.vac,1)+'% exceeds 10% threshold — SLA risk.</span></div>';
+    if (d.ifr >= 20) html += '<div class="alert al-g"><span>→</span><span><strong>Opportunity:</strong> Internal fill at '+d.ifr+'% — strong mobility pipeline.</span></div>';
+    al.innerHTML = html;
+  }
+
+  mc('ch-hc', {type:'line',data:{labels:lbls,datasets:[
+    {data:winVals(mk,'hc'),borderColor:GC,backgroundColor:'rgba(0,214,143,.08)',fill:true,tension:.4,pointRadius:3},
+    {data:winVals(mk,'hcp'),borderColor:BC,borderDash:[4,3],backgroundColor:'transparent',tension:.4,pointRadius:0}
+  ]},options:baseOpts()});
+
+  mc('ch-mix', {type:'doughnut',data:{labels:['FTE','Contract','PT','Gig'],datasets:[{data:[d.fte,d.con,d.pt,d.gig],backgroundColor:[GC,BC,AC,PC],borderWidth:2,borderColor:'#13161e'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'68%',animation:{duration:400}}});
+
+  mc('ch-tc', {type:'bar',data:{labels:lbls,datasets:[
+    {data:winVals(mk,'afm').map(function(v){return +(v*0.45).toFixed(1);}),backgroundColor:GC+'99',borderRadius:3,borderSkipped:false,stack:'s'},
+    {data:winVals(mk,'apm').map(function(v){return +(v*0.3).toFixed(1);}),backgroundColor:BC+'99',borderRadius:3,borderSkipped:false,stack:'s'},
+    {data:winVals(mk,'aho').map(function(v){return +(v*0.8).toFixed(1);}),backgroundColor:AC+'99',borderRadius:3,borderSkipped:false,stack:'s'}
+  ]},options:(function(){var o=baseOpts();o.scales.x.stacked=true;o.scales.y.stacked=true;o.scales.y.ticks.callback=function(v){return '₹'+v+'L';};return o;})()});
+
+  mc('ch-pay', {type:'line',data:{labels:lbls,datasets:[
+    {data:winVals(mk,'pac'),borderColor:GC,backgroundColor:'transparent',tension:.4,pointRadius:3},
+    {data:winVals(mk,'pot'),borderColor:AC,backgroundColor:'transparent',tension:.4,pointRadius:3}
+  ]},options:(function(){var o=baseOpts();o.scales.y.min=93;o.scales.y.max=101;o.scales.y.ticks.callback=function(v){return v+'%';};return o;})()});
+}
+
+// ===================== RECRUITMENT =====================
+function drawRecruitment() {
+  var mk = curMK(), d = curD(), lbls = winLbls(mk);
+  kpi('rec-kpis',[
+    {l:'Time-to-fill avg',v:Math.round((d.tfm+d.tpm+d.tho)/3)+'d',s:'Target <45d',st:h((d.tfm+d.tpm+d.tho)/3,30,45,true)},
+    {l:'Cost per hire',v:'₹'+Number(d.cph).toLocaleString('en-IN'),s:'Benchmark ₹32K',st:h(d.cph,32000,40000,true),ai:d.cph>40000?'+29% above benchmark':''},
+    {l:'Offer acceptance',v:d.oar+'%',s:'Target >85%',st:h(d.oar,85,75)},
+    {l:'Quality of hire',v:d.qoh+'/10',s:'Target 8.0',st:h(d.qoh,8,7)},
+    {l:'Interview-to-hire',v:d.ithr+':1',s:'Benchmark 5:1',st:h(d.ithr,5,7,true)},
+    {l:'Candidate CSAT',v:d.csat+'/5',s:'Target 4.2',st:h(d.csat,4.2,3.8)}
+  ]);
+
+  var src = [
+    {n:'Employee referral',h:82,c:8400,q:8.1,cv:38,a:21,pill:'pill-g',t:'Excellent'},
+    {n:'Job portal',h:64,c:22000,q:6.2,cv:12,a:34,pill:'pill-a',t:'Average'},
+    {n:'LinkedIn premium',h:38,c:48000,q:7.8,cv:8,a:29,pill:'pill-a',t:'Costly'},
+    {n:'Campus / ITI',h:24,c:14000,q:6.8,cv:44,a:18,pill:'pill-g',t:'Strategic'},
+    {n:'Placement agency',h:28,c:92000,q:5.4,cv:22,a:41,pill:'pill-r',t:'Eliminate'},
+    {n:'Walk-in / direct',h:40,c:4200,q:5.9,cv:31,a:12,pill:'pill-g',t:'High Vol'},
+    {n:'Social media',h:16,c:11000,q:6.4,cv:9,a:26,pill:'pill-a',t:'Growing'}
+  ];
+  var bm = 32000;
+  document.getElementById('src-body').innerHTML = src.map(function(s) {
+    var diff = Math.round((s.c-bm)/bm*100);
+    var dc = diff >= 0 ? 'color:var(--r)' : 'color:var(--g)';
+    return '<tr><td>'+s.n+'</td><td class="num">'+s.h+'</td><td class="num">₹'+s.c.toLocaleString('en-IN')+'</td><td style="'+dc+';font-family:\'DM Mono\',monospace">'+(diff>=0?'+':'')+diff+'%</td><td class="num">'+s.q+'/10</td><td class="num">'+s.cv+'%</td><td class="num">'+s.a+'d</td><td><span class="pill '+s.pill+'">'+s.t+'</span></td></tr>';
+  }).join('');
+
+  var recs = [
+    {n:'Priya S.',f:24,t:'28d',q:8.2,o:'88%',g:'A',p:'pill-g'},
+    {n:'Meena R.',f:22,t:'31d',q:7.8,o:'86%',g:'A-',p:'pill-g'},
+    {n:'Rahul M.',f:19,t:'34d',q:7.4,o:'82%',g:'B+',p:'pill-g'},
+    {n:'Anita K.',f:16,t:'41d',q:6.8,o:'74%',g:'B',p:'pill-a'},
+    {n:'Dev P.',f:11,t:'52d',q:5.9,o:'61%',g:'C',p:'pill-r'}
+  ];
+  document.getElementById('rec-body').innerHTML = recs.map(function(r) {
+    return '<tr><td>'+r.n+'</td><td class="num">'+r.f+'</td><td class="num">'+r.t+'</td><td class="num">'+r.q+'</td><td class="num">'+r.o+'</td><td><span class="pill '+r.p+'">'+r.g+'</span></td></tr>';
+  }).join('');
+
+  var ageBuckets = [{l:'0–15 days',n:52,c:GC},{l:'16–30 days',n:64,c:GC},{l:'31–45 days',n:42,c:AC},{l:'46–60 days',n:30,c:RC},{l:'>60 days',n:d.aged>30?18:8,c:RC}];
+  var tot = ageBuckets.reduce(function(a,b){return a+b.n;},0);
+  bars('age-bars', ageBuckets.map(function(a){return {l:a.l,v:a.n,max:tot,c:a.c,t:a.n+' req',val:a.n};}));
+  var ov = ageBuckets[3].n + ageBuckets[4].n;
+  document.getElementById('age-warn').textContent = ov > 0 ? ov + ' requisitions aged >45 days — immediate escalation' : '';
+
+  mc('ch-ttf',{type:'line',data:{labels:lbls,datasets:[
+    {data:winVals(mk,'tfm'),borderColor:GC,tension:.4,pointRadius:3,backgroundColor:'transparent'},
+    {data:winVals(mk,'tpm'),borderColor:BC,tension:.4,pointRadius:3,backgroundColor:'transparent'},
+    {data:winVals(mk,'tho'),borderColor:AC,tension:.4,pointRadius:3,backgroundColor:'transparent'},
+    {data:lbls.map(function(){return 45;}),borderColor:'rgba(255,77,109,.5)',borderDash:[4,3],pointRadius:0,backgroundColor:'transparent'}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return v+'d';};return o;})()});
+
+  mc('ch-cph',{type:'bar',data:{labels:['Entry','Junior','Mid','Senior','Lead'],datasets:[
+    {data:[22,38,58,88,145],backgroundColor:GC+'aa',borderRadius:3,borderSkipped:false},
+    {data:[18,28,45,72,118],backgroundColor:BC+'aa',borderRadius:3,borderSkipped:false},
+    {data:[12,20,35,62,95],backgroundColor:AC+'aa',borderRadius:3,borderSkipped:false}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return '₹'+v+'K';};return o;})()});
+}
+
+// ===================== RETENTION =====================
+function drawRetention() {
+  var mk = curMK(), d = curD(), lbls = winLbls(mk);
+  kpi('ret-kpis',[
+    {l:'Voluntary turnover',v:d.vt+'%',s:'Benchmark 18%',st:h(d.vt,18,25,true),ai:d.vt>25?'AI: '+fmt(d.vt*1.05,1)+'% Q2 forecast':''},
+    {l:'Involuntary turnover',v:d.it+'%',s:'Target <5%',st:h(d.it,5,7,true)},
+    {l:'First-year attrition',v:d.fya+'%',s:'Benchmark <15%',st:h(d.fya,15,25,true)},
+    {l:'Avoidable attrition',v:d.ava+'%',s:'Of all exits',st:h(d.ava,40,60,true)},
+    {l:'Retention rate',v:+(100-d.vt-d.it).toFixed(1)+'%',s:'Target 82%',st:h(100-d.vt-d.it,82,75)},
+    {l:'AI flight risk (90d)',v:d.flr,s:fmt(d.flr/d.hc*100,1)+'% of workforce',st:h(d.flr,50,150,true),ai:'Predictive model'}
+  ]);
+
+  mc('ch-attr',{type:'bar',data:{labels:lbls,datasets:[
+    {data:winVals(mk,'vt'),backgroundColor:RC+'aa',borderRadius:3,borderSkipped:false},
+    {data:winVals(mk,'it'),backgroundColor:AC+'aa',borderRadius:3,borderSkipped:false}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return v+'%';};return o;})()});
+
+  var cohorts=[['F&B front-line',91,62,96],['Housekeeping',88,45,92],['MEP Technician',84,38,55],['Site Supervisor',66,28,72],['Revenue Mgr',42,68,58],['Front Office',38,35,74],['Portfolio Mgr',22,18,30]];
+  var hm = document.getElementById('attr-hm');
+  if (hm) {
+    function hc2(v){return v>=80?'background:rgba(255,77,109,.25);color:#ff8fa0':v>=60?'background:rgba(245,166,35,.2);color:#ffd99a':'background:rgba(0,214,143,.15);color:#00d68f';}
+    hm.innerHTML='<thead><tr><th></th><th>FM</th><th>PM</th><th>Hosp</th></tr></thead><tbody>'+
+      cohorts.map(function(c){return '<tr><td class="hl">'+c[0]+'</td><td style="'+hc2(c[1])+'">'+c[1]+'%</td><td style="'+hc2(c[2])+'">'+c[2]+'%</td><td style="'+hc2(c[3])+'">'+c[3]+'%</td></tr>';}).join('')+'</tbody>';
+  }
+
+  mc('ch-exit',{type:'doughnut',data:{labels:['Manager','Career','Pay','Workload','Other avoidable','Relocation','Health','Better offer'],datasets:[{data:[28,22,18,12,10,4,3,3],backgroundColor:[RC,RC+'aa',AC,AC+'aa','rgba(255,77,109,.3)',GC,GC+'aa','rgba(0,214,143,.4)'],borderWidth:2,borderColor:'#13161e'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'60%',animation:{duration:400}}});
+
+  bars('mgr-bars',[
+    {l:'Deepak R. (Hosp)',v:11,max:12,c:RC,t:'11 exits',val:11},
+    {l:'Suresh K. (FM)',v:9,max:12,c:RC,t:'9 exits',val:9},
+    {l:'Fatima N. (Hosp)',v:8,max:12,c:AC,t:'8 exits',val:8},
+    {l:'Arvind T. (FM)',v:6,max:12,c:AC,t:'6 exits',val:6},
+    {l:'Kavya S. (PM)',v:3,max:12,c:GC,t:'3 exits',val:3},
+    {l:'Neha V. (PM)',v:2,max:12,c:GC,t:'2 exits',val:2}
+  ]);
+  var ma = document.getElementById('mgr-ai');
+  if(ma) ma.innerHTML='<span class="kai kai-r">AI: Deepak R. team — 91% attrition risk next 60 days</span>';
+}
+
+// ===================== ENGAGEMENT =====================
+function drawEngagement() {
+  var mk = curMK(), d = curD(), lbls = winLbls(mk);
+  var eblend = Math.round((d.efm+d.epm+d.eho)/3);
+  kpi('eng-kpis',[
+    {l:'eNPS (blended)',v:eblend,s:'Target +20',st:h(eblend,20,0),ai:'Hosp: '+d.eho+(d.eho<-20?' — Critical':' — Watch')},
+    {l:'Engagement score',v:d.eng+'%',s:'Benchmark 72%',st:h(d.eng,72,65)},
+    {l:'Pulse participation',v:d.pul+'%',s:'Target 75%',st:h(d.pul,75,65)},
+    {l:'Absenteeism rate',v:d.abs+'%',s:'Target <3%',st:h(d.abs,3,5,true)},
+    {l:'Psych safety index',v:d.psy+'%',s:'Target 75%',st:h(d.psy,75,65)},
+    {l:'Absence cost/month',v:'₹'+fmt(d.asc)+'L',s:'Lost productivity',st:h(d.asc,8,14,true)}
+  ]);
+
+  mc('ch-enps',{type:'line',data:{labels:lbls,datasets:[
+    {data:winVals(mk,'efm'),borderColor:GC,tension:.4,pointRadius:3,backgroundColor:'transparent'},
+    {data:winVals(mk,'epm'),borderColor:BC,tension:.4,pointRadius:3,backgroundColor:'transparent'},
+    {data:winVals(mk,'eho'),borderColor:AC,tension:.4,pointRadius:3,backgroundColor:'rgba(245,166,35,.05)',fill:true}
+  ]},options:baseOpts()});
+
+  var sents=[{l:'Career growth',v:28,c:RC},{l:'Manager quality',v:34,c:RC},{l:'Pay fairness',v:52,c:AC},{l:'Workload',v:41,c:AC},{l:'Recognition',v:58,c:AC},{l:'Wellbeing support',v:d.psy,c:GC},{l:'Team collaboration',v:72,c:GC}];
+  var sb = document.getElementById('sent-bars');
+  if (sb) sb.innerHTML = sents.map(function(s){return '<div class="srow"><div class="slbl">'+s.l+'</div><div class="sbar"><div class="sfill" style="width:'+s.v+'%;background:'+s.c+'"></div></div><div class="sval" style="color:'+s.c+'">'+s.v+'%</div></div>';}).join('');
+
+  mc('ch-abs',{type:'bar',data:{labels:lbls,datasets:[
+    {data:winVals(mk,'asc').map(function(v){return +(v*0.28).toFixed(1);}),backgroundColor:GC+'88',borderRadius:2,borderSkipped:false,stack:'s'},
+    {data:winVals(mk,'asc').map(function(v){return +(v*0.11).toFixed(1);}),backgroundColor:BC+'88',borderRadius:2,borderSkipped:false,stack:'s'},
+    {data:winVals(mk,'asc').map(function(v){return +(v*0.61).toFixed(1);}),backgroundColor:AC+'88',borderRadius:2,borderSkipped:false,stack:'s'}
+  ]},options:(function(){var o=baseOpts();o.scales.x.stacked=true;o.scales.y.stacked=true;o.scales.y.ticks.callback=function(v){return '₹'+v+'L';};return o;})()});
+
+  mc('ch-well',{type:'line',data:{labels:['Q2FY24','Q3FY24','Q4FY24','Q1FY25','Q2FY25','Q3FY25','Q4FY25','Q1FY26'],datasets:[
+    {data:[22,28,32,34,38,40,42,45],borderColor:PC,tension:.4,pointRadius:3,backgroundColor:'transparent',yAxisID:'y'},
+    {data:[8.2,7.8,7.4,7.1,6.9,6.8,6.6,d.abs],borderColor:RC,tension:.4,pointRadius:3,backgroundColor:'transparent',yAxisID:'y1'}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},animation:{duration:400},scales:{
+    x:{grid:{color:gridC},ticks:{color:tickC,font:{size:9}},border:{color:'rgba(255,255,255,.06)'}},
+    y:{position:'left',grid:{color:gridC},ticks:{color:tickC,font:{size:9},callback:function(v){return v+'%';}},border:{color:'rgba(255,255,255,.06)'}},
+    y1:{position:'right',grid:{display:false},ticks:{color:tickC,font:{size:9},callback:function(v){return v+'%';}},border:{color:'rgba(255,255,255,.06)'}}
+  }}});
+}
+
+// ===================== PERFORMANCE =====================
+function drawPerformance() {
+  var d = curD();
+  kpi('perf-kpis',[
+    {l:'A-players (top perf)',v:d.apl+'%',s:'Target 15–20%',st:h(d.apl,15,12),ai:d.apl<13?'Identify & protect':''},
+    {l:'Training completion',v:d.trc+'%',s:'Target 90%',st:h(d.trc,90,80)},
+    {l:'L&D ROI',v:d.ldr+'x',s:'Best-in-class 3.2x',st:h(d.ldr,3,2),ai:d.ldr<2?'Wrong investment mix':''},
+    {l:'Internal mobility',v:d.mob+'%',s:'Target 25%',st:h(d.mob,25,20)},
+    {l:'PMS completion',v:d.pms+'%',s:'Target 90%',st:h(d.pms,90,80)},
+    {l:'Promotion velocity',v:d.prv+'%',s:'Target 8%',st:h(d.prv,8,6)}
+  ]);
+
+  var nd=[
+    {l:'Underperformer',n:182,bg:'rgba(255,77,109,.15)',tc:'#ff4d6d'},
+    {l:'Inconsistent',n:148,bg:'rgba(245,166,35,.12)',tc:'#f5a623'},
+    {l:'Enigma',n:64,bg:'rgba(245,166,35,.1)',tc:'#f5a623'},
+    {l:'Effective',n:240,bg:'rgba(245,166,35,.12)',tc:'#f5a623'},
+    {l:'Core',n:580,bg:'rgba(0,214,143,.1)',tc:'#00d68f'},
+    {l:'High Potential',n:Math.round(d.hc*0.1),bg:'rgba(77,159,255,.12)',tc:'#4d9fff'},
+    {l:'Strong Performer',n:110,bg:'rgba(0,214,143,.12)',tc:'#00d68f'},
+    {l:'High Performer',n:Math.round(d.hc*0.12),bg:'rgba(0,214,143,.18)',tc:'#00b878'},
+    {l:'Star',n:Math.round(d.apl/100*d.hc*0.5),bg:'rgba(167,139,250,.15)',tc:'#a78bfa'}
+  ];
+  var nb = document.getElementById('nbox');
+  if(nb) nb.innerHTML = nd.map(function(c){return '<div class="nbc" style="background:'+c.bg+'"><div class="nbv" style="color:'+c.tc+'">'+c.n+'</div><div class="nbl" style="color:'+c.tc+'">'+c.l+'</div></div>';}).join('');
+
+  var sr=[['GM (Hosp)',30,'pill-a'],['FM Site Director',0,'pill-r'],['Revenue Mgr',0,'pill-r'],['PM Portfolio Head',65,'pill-g'],['Chief Engineer',0,'pill-r'],['FO Manager (Hosp)',25,'pill-a']];
+  var sb = document.getElementById('succ-bars');
+  if(sb) sb.innerHTML = sr.map(function(r){return '<div class="srow"><div class="slbl">'+r[0]+'</div><div class="sbar"><div class="sfill" style="width:'+r[1]+'%;background:'+(r[1]===0?RC:r[1]<50?AC:GC)+'"></div></div><div class="sval" style="color:'+(r[1]===0?RC:r[1]<50?AC:GC)+'">'+( r[1]===0?'0 ready':r[1]+'%')+'</div></div>';}).join('');
+
+  mc('ch-perf',{type:'bar',data:{labels:['Below','Meets','Exceeds','Outstanding'],datasets:[
+    {data:[16,44,28,12],backgroundColor:'rgba(136,144,164,.6)',borderRadius:3,borderSkipped:false},
+    {data:[10,50,30,10],backgroundColor:'rgba(0,214,143,.5)',borderRadius:3,borderSkipped:false}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return v+'%';};return o;})()});
+
+  mc('ch-ld',{type:'bar',data:{labels:['Trade cert','Mgr coach','Compliance','Leadership','Soft skills','Generic'],datasets:[
+    {data:[18,24,4,36,6,18],backgroundColor:BC+'aa',borderRadius:3,borderSkipped:false,yAxisID:'y'},
+    {data:[28,35,12,40,8,6],backgroundColor:GC+'aa',borderRadius:3,borderSkipped:false,yAxisID:'y1'}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},animation:{duration:400},scales:{
+    x:{grid:{color:gridC},ticks:{color:tickC,font:{size:9},maxRotation:30},border:{color:'rgba(255,255,255,.06)'}},
+    y:{position:'left',grid:{color:gridC},ticks:{color:tickC,font:{size:9},callback:function(v){return '₹'+v+'L';}},border:{color:'rgba(255,255,255,.06)'}},
+    y1:{position:'right',grid:{display:false},ticks:{color:tickC,font:{size:9},callback:function(v){return v+'%';}},border:{color:'rgba(255,255,255,.06)'}}
+  }}});
+}
+
+// ===================== COMPENSATION =====================
+function drawCompensation() {
+  var d = curD(), ad = allData();
+  kpi('comp-kpis',[
+    {l:'Avg total comp/emp',v:'₹'+Number(d.avc).toLocaleString('en-IN'),s:'Market P50: ₹41,000',st:h(d.avc,39000,35000),ai:d.avc<38000?'Below market — risk':''},
+    {l:'Gender pay gap',v:d.gpg+'%',s:'Target <5%',st:h(d.gpg,5,12,true),ai:d.gpg>15?'Legal exposure':''},
+    {l:'Compa-ratio',v:d.cmp,s:'Target 0.95–1.05',st:h(d.cmp,0.95,0.88)},
+    {l:'Women in leadership',v:d.wil+'%',s:'Target 30%',st:h(d.wil,30,22)},
+    {l:'Payroll accuracy',v:d.pac+'%',s:'Target 99.8%',st:h(d.pac,99.8,99)},
+    {l:'On-time disbursement',v:d.pot+'%',s:'Target 100%',st:h(d.pot,100,98)}
+  ]);
+
+  document.getElementById('pay-body').innerHTML = MK.map(function(k,i){
+    var m = ad[k]; if(!m) return '';
+    var ok = m.pac>=99.5&&m.pot===100;
+    var pill = ok?'pill-g':m.pac>=99?'pill-a':'pill-r';
+    var status = ok?'On target':m.pac>=99?'Watch':'Critical';
+    return '<tr><td>'+MO[i]+'</td><td class="num">'+(m.hc||'—')+'</td><td class="num">'+fmt(m.pac,1)+'%</td><td class="num" style="color:'+(m.per>30?RC:'var(--tx2)')+'">'+m.per+'</td><td class="num">'+fmt(m.pot,1)+'%</td><td class="num" style="color:'+(m.pot<100?AC:'var(--tx3)')+'">'+( m.pot<100?Math.round(100-m.pot)+'d':'0')+'</td><td class="num">'+fmt(m.prv2,1)+'%</td><td><span class="pill '+pill+'">'+status+'</span></td></tr>';
+  }).join('');
+
+  mc('ch-compa',{type:'bar',data:{labels:['Entry','Junior','Mid','Senior','Lead','Director'],datasets:[
+    {data:[0.88,0.91,0.94,0.96,0.98,1.04],backgroundColor:[0.88,0.91,0.94,0.96,0.98,1.04].map(function(v){return v>=0.95?GC+'aa':v>=0.88?AC+'aa':RC+'aa';}),borderRadius:4,borderSkipped:false},
+    {data:[1,1,1,1,1,1],type:'line',borderColor:'rgba(255,77,109,.5)',borderDash:[4,3],pointRadius:0,backgroundColor:'transparent'}
+  ]},options:(function(){var o=baseOpts();o.scales.y.min=.8;o.scales.y.max=1.1;return o;})()});
+
+  mc('ch-gap',{type:'bar',data:{labels:['Entry','Junior','Mid','Senior','Lead','Director'],datasets:[
+    {data:[8.2,14.4,18.6,22.1,24.8,12.4],backgroundColor:[8.2,14.4,18.6,22.1,24.8,12.4].map(function(v){return v>20?RC+'aa':v>10?AC+'aa':GC+'aa';}),borderRadius:4,borderSkipped:false}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return v+'%';};return o;})()});
+}
+
+// ===================== FINANCIAL =====================
+function drawFinancial() {
+  var d = curD();
+  kpi('fin-kpis',[
+    {l:'Cost of turnover/yr',v:'₹'+fmt(d.tuc)+'Cr',s:'6.1% of revenue',st:h(d.tuc,5,8,true),ai:'₹'+fmt(d.ava/100*d.tuc,1)+'Cr preventable'},
+    {l:'Workforce cost % rev',v:d.wcr+'%',s:'Benchmark 28%',st:h(d.wcr,28,34,true),ai:d.wcr>38?'Hosp 44% — critical':''},
+    {l:'HR ROI',v:d.hri+'x',s:'Target 3.5x',st:h(d.hri,3.5,2.5),ai:d.hri<2.5?'Below potential':''},
+    {l:'Skills gap cost/yr',v:'₹'+fmt(d.sgc)+'Cr',s:'Lost opportunity',st:h(d.sgc,2,3.5,true)},
+    {l:'Revenue per employee',v:'₹'+fmt(d.rpe,2)+'L',s:'Target ₹2.6L',st:h(d.rpe,2.6,2.2)},
+    {l:'Vacancy cost/month',v:'₹'+d.vco+'L',s:'Productivity + OT',st:h(d.vco,20,35,true)}
+  ]);
+
+  mc('ch-roi',{type:'bar',data:{labels:['Attrition','OT elim.','Agency cut','HRMS auto','Absence fix','Skills gap'],datasets:[
+    {data:[2.8,2.1,1.4,0.8,1.4,3.2],backgroundColor:[RC,AC,AC,BC,AC,RC].map(function(c){return c+'aa';}),borderRadius:4,borderSkipped:false}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return '₹'+v+'Cr';};return o;})()});
+
+  mc('ch-vc',{type:'bar',data:{labels:['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8'],datasets:[
+    {data:[.2,.5,.8,1.2,1.6,2.0,2.4,2.8],backgroundColor:GC+'88',borderRadius:2,borderSkipped:false,stack:'s'},
+    {data:[.1,.3,.5,.7,.9,1.2,1.6,2.1],backgroundColor:BC+'88',borderRadius:2,borderSkipped:false,stack:'s'},
+    {data:[.05,.1,.2,.4,.6,.8,1.0,1.2],backgroundColor:PC+'88',borderRadius:2,borderSkipped:false,stack:'s'},
+    {data:[.05,.1,.2,.4,.6,.9,1.2,1.4],backgroundColor:AC+'88',borderRadius:2,borderSkipped:false,stack:'s'}
+  ]},options:(function(){var o=baseOpts();o.scales.x.stacked=true;o.scales.y.stacked=true;o.scales.y.ticks.callback=function(v){return '₹'+v+'Cr';};return o;})()});
+}
+
+// ===================== WELFARE =====================
+var WC = [
+  {k:'wb',l:'Birthday',c:'#ff6b9d',bud:20000},
+  {k:'we',l:'Events',c:BC,bud:90000},
+  {k:'wr',l:'Rewards',c:AC,bud:60000},
+  {k:'wm',l:'Meetings',c:PC,bud:35000},
+  {k:'wg',l:'Gifts',c:RC,bud:50000},
+  {k:'wh',l:'Health',c:GC,bud:40000},
+  {k:'wl',l:'Learning',c:'#00b8d9',bud:15000},
+  {k:'wf',l:'Farewell',c:'#c084fc',bud:30000},
+  {k:'ws',l:'Sports',c:'#34d399',bud:25000},
+  {k:'wc',l:'CSR',c:'#fbbf24',bud:18000}
+];
+
+function drawWelfare() {
+  var mk = document.getElementById('wf-sel') ? document.getElementById('wf-sel').value || curMK() : curMK();
+  var d = allData()[mk] || {...D0};
+  var hc = d.hc || 1847;
+  var ad = allData();
+  var total = WC.reduce(function(s,c){return s+(d[c.k]||0);},0);
+  var bud = d.wbu || 400000;
+  var bpct = Math.round(total/bud*100);
+
+  kpi('wf-kpis',[
+    {l:'Total welfare spend',v:'₹'+Math.round(total/1000)+'K',s:'Budget ₹'+Math.round(bud/1000)+'K',st:bpct<=100?'G':bpct<=110?'Y':'R'},
+    {l:'Budget utilisation',v:bpct+'%',s:'Target 90–100%',st:bpct>=90&&bpct<=105?'G':bpct>=80?'Y':'R'},
+    {l:'Cost per employee',v:'₹'+Math.round(total/hc),s:'Benchmark ₹2,800/yr',st:h(total/hc*12,2000,1500)},
+    {l:'Events this month',v:d.wec||22,s:'Total activities',st:'G'},
+    {l:'Total participants',v:(d.wpa||680).toLocaleString('en-IN'),s:Math.round((d.wpa||680)/hc*100)+'% coverage',st:h((d.wpa||680)/hc*100,60,40)},
+    {l:'Avg impact score',v:(d.wim||7.4)+'/10',s:'Target >7.5',st:h(d.wim||7.4,7.5,6.5)}
+  ]);
+
+  var wMK = winMK(mk);
+  var spends = wMK.map(function(k){var dd=ad[k]||D0;return Math.round(WC.reduce(function(s,c){return s+(dd[c.k]||0);},0)/1000);});
+  mc('ch-wf-trend',{type:'bar',data:{labels:winLbls(mk),datasets:[
+    {data:spends,backgroundColor:GC+'88',borderRadius:4,borderSkipped:false,order:2},
+    {data:spends.map(function(){return Math.round(bud/1000);}),type:'line',borderColor:BC,borderDash:[4,3],pointRadius:0,backgroundColor:'transparent',order:1}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return '₹'+v+'K';};return o;})()});
+
+  mc('ch-wf-donut',{type:'doughnut',data:{labels:WC.map(function(c){return c.l;}),datasets:[{data:WC.map(function(c){return d[c.k]||0;}),backgroundColor:WC.map(function(c){return c.c;}),borderWidth:2,borderColor:'#13161e'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%',animation:{duration:400}}});
+
+  var leg = document.getElementById('wf-cat-leg');
+  if(leg) leg.innerHTML = WC.map(function(c){return '<span><span class="ld" style="background:'+c.c+'"></span>'+c.l+': ₹'+Math.round((d[c.k]||0)/1000)+'K</span>';}).join('');
+
+  mc('ch-wf-bar',{type:'bar',data:{labels:WC.map(function(c){return c.l;}),datasets:[
+    {data:WC.map(function(c){return +((d[c.k]||0)/1000).toFixed(1);}),backgroundColor:WC.map(function(c){return c.c+'cc';}),borderRadius:3,borderSkipped:false},
+    {data:WC.map(function(c){return +(c.bud/1000).toFixed(1);}),backgroundColor:'rgba(255,255,255,.07)',borderRadius:3,borderSkipped:false}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return '₹'+v+'K';};o.scales.x.ticks.maxRotation=35;return o;})()});
+
+  var phb = document.getElementById('wf-ph-bars');
+  if(phb){
+    var maxPh = 200;
+    phb.innerHTML = WC.map(function(c){
+      var amt = d[c.k]||0, ph = Math.round(amt/hc), over = amt>c.bud;
+      return '<div class="brow"><div class="blbl">'+c.l+'</div><div class="bwrap"><div class="bfill" style="width:'+Math.min(100,Math.round(ph/maxPh*100))+'%;background:'+(over?RC:c.c)+'">₹'+ph+'/head</div></div><div class="bval">₹'+ph+'</div></div>';
+    }).join('');
+  }
+
+  mc('ch-wf-vert',{type:'bar',data:{labels:WC.map(function(c){return c.l;}),datasets:[
+    {data:WC.map(function(c){return +((d[c.k]||0)*.35/1000).toFixed(1);}),backgroundColor:GC+'66',borderRadius:2,borderSkipped:false,stack:'s'},
+    {data:WC.map(function(c){return +((d[c.k]||0)*.22/1000).toFixed(1);}),backgroundColor:BC+'66',borderRadius:2,borderSkipped:false,stack:'s'},
+    {data:WC.map(function(c){return +((d[c.k]||0)*.43/1000).toFixed(1);}),backgroundColor:AC+'66',borderRadius:2,borderSkipped:false,stack:'s'}
+  ]},options:(function(){var o=baseOpts();o.scales.x.stacked=true;o.scales.y.stacked=true;o.scales.y.ticks.callback=function(v){return '₹'+v+'K';};o.scales.x.ticks.maxRotation=35;return o;})()});
+
+  var spArr=wMK.map(function(k){var dd=ad[k]||D0;return Math.round(WC.reduce(function(s,c){return s+(dd[c.k]||0);},0)/1000);});
+  var engArr=wMK.map(function(k){return (ad[k]||D0).eng||63;});
+  mc('ch-wf-roi',{type:'line',data:{labels:winLbls(mk),datasets:[
+    {data:spArr,borderColor:PC,tension:.4,pointRadius:3,backgroundColor:'transparent',yAxisID:'y'},
+    {data:engArr,borderColor:GC,tension:.4,pointRadius:3,backgroundColor:'rgba(0,214,143,.06)',fill:true,yAxisID:'y1'}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},animation:{duration:400},scales:{
+    x:{grid:{color:gridC},ticks:{color:tickC,font:{size:9}},border:{color:'rgba(255,255,255,.06)'}},
+    y:{position:'left',grid:{color:gridC},ticks:{color:tickC,font:{size:9},callback:function(v){return '₹'+v+'K';}},border:{color:'rgba(255,255,255,.06)'}},
+    y1:{position:'right',grid:{display:false},ticks:{color:tickC,font:{size:9},callback:function(v){return v+'%';}},border:{color:'rgba(255,255,255,.06)'}}
+  }}});
+
+  drawWelfareTable();
+  drawWelfareSummary(d, hc);
+
+  var idx = MK.indexOf(mk), ytdTot = 0, months = 0;
+  for(var i=0;i<=idx;i++){var dd=ad[MK[i]];if(dd){ytdTot+=WC.reduce(function(s,c){return s+(dd[c.k]||0);},0);months++;}}
+  var ytdBud = bud * months;
+  document.getElementById('wf-ytd').textContent = '₹'+(ytdTot/100000).toFixed(1)+'L';
+  document.getElementById('wf-ytd-sub').textContent = Math.round(ytdTot/ytdBud*100)+'% of YTD budget · '+months+' months';
+  document.getElementById('wf-ph').textContent = '₹'+Math.round(ytdTot/hc).toLocaleString('en-IN');
+  document.getElementById('wf-lift').textContent = '+'+Math.round(ytdTot/400000*4.2)+'%';
+}
+
+function drawWelfareTable() {
+  var evts = getEvents();
+  var cf = (document.getElementById('wf-cat-f')||{}).value||'';
+  var vf = (document.getElementById('wf-vert-f')||{}).value||'';
+  var sr = ((document.getElementById('wf-search')||{}).value||'').toLowerCase();
+  var f = evts.filter(function(e){
+    return (!cf||e.cat===cf) && (!vf||e.vert===vf||e.vert==='All') && (!sr||e.name.toLowerCase().includes(sr)||e.cat.toLowerCase().includes(sr));
+  }).sort(function(a,b){return b.date.localeCompare(a.date);});
+  document.getElementById('wf-evt-body').innerHTML = f.length ? f.map(function(e){
+    var ov = e.cost>e.bud, ph = Math.round(e.cost/e.part), va = e.cost-e.bud;
+    return '<tr><td style="font-family:\'DM Mono\',monospace;font-size:10px">'+e.date+'</td><td>'+e.name+'</td><td><span class="pill pill-b" style="font-size:8px">'+e.cat+'</span></td><td><span class="pill pill-'+(e.vert==='FM'?'g':e.vert==='PM'?'b':'a')+'" style="font-size:8px">'+e.vert+'</span></td><td class="num">'+e.part+'</td><td class="num">₹'+e.cost.toLocaleString('en-IN')+'</td><td class="num">₹'+ph.toLocaleString('en-IN')+'</td><td class="num">₹'+e.bud.toLocaleString('en-IN')+'</td><td class="num" style="color:'+(ov?RC:GC)+'">'+( ov?'+':'-')+'₹'+Math.abs(va).toLocaleString('en-IN')+'</td><td><span class="pill '+(e.imp>=8.5?'pill-g':e.imp>=7?'pill-a':'pill-r')+'">'+e.imp+'</span></td><td style="font-size:10px;color:var(--tx3)">'+e.by+'</td></tr>';
+  }).join('') : '<tr><td colspan="11" style="text-align:center;color:var(--tx3);padding:18px">No events match filter</td></tr>';
+  document.getElementById('wf-count').textContent = f.length+' events';
+  document.getElementById('wf-tot').textContent = 'Total: ₹'+f.reduce(function(s,e){return s+e.cost;},0).toLocaleString('en-IN');
+}
+
+function drawWelfareSummary(d, hc) {
+  var evts = getEvents();
+  document.getElementById('wf-sum-body').innerHTML = WC.map(function(c){
+    var act = d[c.k]||0, bud = c.bud, va = act-bud, vp = Math.round(va/bud*100), ov = act>bud;
+    var catEvts = evts.filter(function(e){return e.cat===c.l;});
+    var parts = catEvts.reduce(function(s,e){return s+e.part;},0)||Math.round(hc*0.3);
+    var ph = parts>0?Math.round(act/parts):0;
+    var pill = act<=bud?'pill-g':act<=bud*1.1?'pill-a':'pill-r';
+    var status = act<=bud?'On budget':act<=bud*1.1?'Slight over':'Over budget';
+    return '<tr><td style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:'+c.c+';display:inline-block;flex-shrink:0"></span>'+c.l+'</td><td class="num">₹'+(bud/100000).toFixed(2)+'L</td><td class="num">₹'+(act/100000).toFixed(2)+'L</td><td class="num" style="color:'+(ov?RC:GC)+'">'+( ov?'+':'-')+'₹'+(Math.abs(va)/100000).toFixed(2)+'L</td><td class="num" style="color:'+(ov?RC:GC)+'">'+( ov?'+':'')+vp+'%</td><td class="num">'+catEvts.length+'</td><td class="num">'+parts.toLocaleString('en-IN')+'</td><td class="num">₹'+ph.toLocaleString('en-IN')+'</td><td><span class="pill '+pill+'">'+status+'</span></td></tr>';
+  }).join('');
+}
+
+function saveWelfareEvent() {
+  var evts = getEvents();
+  evts.push({
+    date:(document.getElementById('we-date')||{}).value||new Date().toISOString().slice(0,10),
+    name:(document.getElementById('we-name')||{}).value||'Untitled',
+    cat:(document.getElementById('we-cat')||{}).value||'Events',
+    vert:(document.getElementById('we-vert')||{}).value||'All',
+    part:parseInt((document.getElementById('we-part')||{}).value)||0,
+    cost:parseFloat((document.getElementById('we-cost')||{}).value)||0,
+    bud:parseFloat((document.getElementById('we-bud')||{}).value)||0,
+    imp:parseFloat((document.getElementById('we-imp')||{}).value)||7,
+    by:(document.getElementById('we-by')||{}).value||'HR Team'
+  });
+  saveEvents(evts);
+  hideModal('wf-modal');
+  drawWelfareTable();
+  toast('Event logged successfully');
+}
+
+// ===================== TRAINING =====================
+function drawTraining() {
+  var d = curD(), mk = curMK(), ad = allData(), lbls = winLbls(mk);
+  var progs = getProgs();
+  if (!progs.length) { seedTraining(); progs = getProgs(); }
+
+  var totEnr = progs.reduce(function(s,p){return s+p.enr;},0);
+  var totDone = progs.reduce(function(s,p){return s+p.done;},0);
+  var compRate = Math.round(totDone/totEnr*100);
+  var mandProgs = progs.filter(function(p){return p.mand==='Yes';});
+  var mandComp = Math.round(mandProgs.reduce(function(s,p){return s+p.done;},0)/mandProgs.reduce(function(s,p){return s+p.enr;},0)*100);
+  var totCost = progs.reduce(function(s,p){return s+p.cost;},0);
+  var avgScore = Math.round(progs.reduce(function(s,p){return s+p.score;},0)/progs.length);
+  var avgLift = Math.round(progs.reduce(function(s,p){return s+p.lift;},0)/progs.length);
+
+  kpi('tr-kpis',[
+    {l:'Overall completion',v:compRate+'%',s:'Target 90%',st:h(compRate,90,75)},
+    {l:'Mandatory completion',v:mandComp+'%',s:'Target 100% — legal',st:h(mandComp,95,85),ai:mandComp<90?'Compliance risk':''},
+    {l:'Total training spend',v:'₹'+Math.round(totCost/100000).toFixed(1)+'L',s:'₹'+Math.round(totCost/totEnr)+'/head',st:'G'},
+    {l:'Avg assessment score',v:avgScore+'/100',s:'Target 80',st:h(avgScore,80,70)},
+    {l:'Training ROI',v:(d.ldr||1.8)+'x',s:'Best-in-class 3.2x',st:h(d.ldr||1.8,3,2),ai:(d.ldr||1.8)<2?'Wrong mix':''},
+    {l:'Avg productivity lift',v:avgLift+'%',s:'Post-training',st:h(avgLift,25,15)},
+    {l:'Training hrs FM',v:d.thfm||980,s:'Hours/month',st:'G'},
+    {l:'Avg assessment score',v:fmt(d.tsc||78.4,1)+'/100',s:'Target 80',st:h(d.tsc||78.4,80,70)}
+  ]);
+
+  mc('ch-tr-prog',{type:'bar',
+    data:{labels:progs.map(function(p){return p.name.length>20?p.name.slice(0,19)+'…':p.name;}),
+    datasets:[
+      {data:progs.map(function(p){return Math.round(p.done/p.enr*100);}),
+      backgroundColor:progs.map(function(p){var r=Math.round(p.done/p.enr*100);return r>=90?GC+'cc':r>=70?AC+'cc':RC+'cc';}),
+      borderRadius:3,borderSkipped:false},
+      {data:progs.map(function(){return 90;}),type:'line',borderColor:'rgba(255,255,255,.2)',borderDash:[3,3],pointRadius:0,backgroundColor:'transparent'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},animation:{duration:400},indexAxis:'y',
+    scales:{
+      x:{max:100,grid:{color:gridC},ticks:{color:tickC,font:{size:9},callback:function(v){return v+'%';}},border:{color:'rgba(255,255,255,.06)'}},
+      y:{grid:{display:false},ticks:{color:tickC,font:{size:8}},border:{color:'rgba(255,255,255,.06)'}}
+    }}});
+
+  mc('ch-tr-hrs',{type:'bar',data:{labels:lbls,datasets:[
+    {data:winVals(mk,'thfm'),backgroundColor:GC+'88',borderRadius:3,borderSkipped:false,stack:'s'},
+    {data:winVals(mk,'thpm'),backgroundColor:BC+'88',borderRadius:3,borderSkipped:false,stack:'s'},
+    {data:winVals(mk,'thho'),backgroundColor:AC+'88',borderRadius:3,borderSkipped:false,stack:'s'}
+  ]},options:(function(){var o=baseOpts();o.scales.x.stacked=true;o.scales.y.stacked=true;o.scales.y.ticks.callback=function(v){return v+'h';};return o;})()});
+
+  mc('ch-tr-roi',{type:'bar',data:{labels:['Technical','Mgr Coach','Compliance','Leadership','Soft Skills','Digital','Safety','Onboarding'],datasets:[
+    {data:[18,24,4,36,6,2,4,3],backgroundColor:BC+'aa',borderRadius:3,borderSkipped:false,yAxisID:'y'},
+    {data:[28,35,8,40,18,9,14,12],backgroundColor:GC+'aa',borderRadius:3,borderSkipped:false,yAxisID:'y1'}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},animation:{duration:400},scales:{
+    x:{grid:{color:gridC},ticks:{color:tickC,font:{size:8},maxRotation:35},border:{color:'rgba(255,255,255,.06)'}},
+    y:{position:'left',grid:{color:gridC},ticks:{color:tickC,font:{size:9},callback:function(v){return '₹'+v+'L';}},border:{color:'rgba(255,255,255,.06)'}},
+    y1:{position:'right',grid:{display:false},ticks:{color:tickC,font:{size:9},callback:function(v){return v+'%';}},border:{color:'rgba(255,255,255,.06)'}}
+  }}});
+
+  document.getElementById('tr-prog-body').innerHTML = progs.map(function(p){
+    var cp=Math.round(p.done/p.enr*100), cph=Math.round(p.cost/p.enr), roiV=+((p.lift/(p.cost/100000/p.enr*10)).toFixed(1));
+    var bud = p.bud || p.cost; var varAmt = p.cost - bud; var over = varAmt > 0;
+    return '<tr><td>'+p.name+'</td><td><span class="pill pill-b" style="font-size:8px">'+p.cat+'</span></td><td><span class="pill pill-'+(p.vert==='FM'?'g':p.vert==='PM'?'b':p.vert==='Hosp'?'a':'p')+'" style="font-size:8px">'+p.vert+'</span></td><td class="num">'+p.enr.toLocaleString()+'</td><td class="num">'+p.done.toLocaleString()+'</td><td><span class="pill '+(cp>=90?'pill-g':cp>=70?'pill-a':'pill-r')+'">'+cp+'%</span></td><td><span class="pill '+(p.score>=85?'pill-g':p.score>=75?'pill-a':'pill-r')+'">'+p.score+'</span></td><td class="num">'+p.hrs+'h</td>'
+      +'<td class="num">₹'+(bud/100000).toFixed(2)+'L</td>'
+      +'<td class="num">₹'+(p.cost/100000).toFixed(2)+'L</td>'
+      +'<td class="num" style="color:'+(over?RC:GC)+'">'+(over?'+':'-')+'₹'+(Math.abs(varAmt)/1000).toFixed(0)+'K</td>'
+      +'<td class="num" style="font-size:10px">₹'+cph.toLocaleString()+'</td><td class="num">+'+p.lift+'%</td><td><span class="pill '+(roiV>=3?'pill-g':roiV>=1.5?'pill-a':'pill-r')+'">'+roiV+'x</span></td><td><span class="pill '+(p.mand==='Yes'?'pill-r':'pill-p')+'">'+p.mand+'</span></td><td><span class="pill '+(cp>=90?'pill-g':cp>=70?'pill-a':'pill-r')+'">'+(cp>=90?'Complete':'In progress')+'</span></td></tr>';
+  }).join('');
+
+  // ── TRAINING BUDGET CHARTS ──
+  var budCats = ['Technical','Mgr Effect.','Compliance','Leadership','Safety/OSH','Digital','Soft Skills'];
+  var catBuds = [d.tbt||420000, d.tbm||260000, d.tbc||120000, d.tbl||380000, d.tbs||80000, 20000, 55000].map(function(v){return +(v/100000).toFixed(2);});
+  var catActs = progs.reduce(function(acc,p){
+    var idx = p.cat.includes('Technical')?0:p.cat.includes('Manager')?1:p.cat.includes('Compliance')?2:p.cat.includes('Leadership')?3:p.cat.includes('Safety')?4:p.cat.includes('Digital')?5:6;
+    acc[idx] = (acc[idx]||0) + p.cost;
+    return acc;
+  }, Array(7).fill(0)).map(function(v){return +(v/100000).toFixed(2);});
+
+  mc('ch-tr-bud',{type:'bar',data:{labels:budCats,datasets:[
+    {label:'Budget',data:catBuds,backgroundColor:'rgba(77,159,255,0.7)',borderRadius:4,borderSkipped:false},
+    {label:'Actual',data:catActs,backgroundColor:'rgba(0,214,143,0.7)',borderRadius:4,borderSkipped:false}
+  ]},options:(function(){
+    var o = baseOpts();
+    o.scales.y.ticks.callback = function(v){return '₹'+v+'L';};
+    return o;
+  })()});
+
+  var vertBuds = [+(d.tbfm||480000)/100000, +(d.tbpm||320000)/100000, +(d.tbho||400000)/100000];
+  var vertActs = [+(d.tafm||450000)/100000, +(d.tapm||304000)/100000, +(d.taho||344400)/100000];
+  var vertVars = vertBuds.map(function(b,i){return +(vertActs[i]-b).toFixed(2);});
+  mc('ch-tr-var',{type:'bar',data:{labels:['FM','PM','Hospitality'],datasets:[
+    {data:vertVars,backgroundColor:vertVars.map(function(v){return v>0?RC+'cc':GC+'cc';}),borderRadius:6,borderSkipped:false}
+  ]},options:(function(){
+    var o = baseOpts();
+    o.scales.y.ticks.callback = function(v){return (v>=0?'+':'')+'₹'+v+'L';};
+    return o;
+  })()});
+
+  // ── TRAINING BUDGET SUMMARY TABLE ──
+  var budSummary = [
+    {cat:'Technical / Trade',vert:'FM + Hosp',bud:d.tbt||420000,act:catActs[0]*100000,progs:progs.filter(function(p){return p.cat.includes('Technical');}).length},
+    {cat:'Manager Effectiveness',vert:'All',bud:d.tbm||260000,act:catActs[1]*100000,progs:progs.filter(function(p){return p.cat.includes('Manager');}).length},
+    {cat:'Compliance / Statutory',vert:'All',bud:d.tbc||120000,act:catActs[2]*100000,progs:progs.filter(function(p){return p.cat.includes('Compliance');}).length},
+    {cat:'Leadership',vert:'All',bud:d.tbl||380000,act:catActs[3]*100000,progs:progs.filter(function(p){return p.cat.includes('Leadership');}).length},
+    {cat:'Safety / OSH',vert:'FM + Hosp',bud:d.tbs||80000,act:catActs[4]*100000,progs:progs.filter(function(p){return p.cat.includes('Safety');}).length},
+    {cat:'Digital / HRMS',vert:'All',bud:20000,act:catActs[5]*100000,progs:progs.filter(function(p){return p.cat.includes('Digital');}).length},
+    {cat:'Soft Skills',vert:'Hosp',bud:55000,act:catActs[6]*100000,progs:progs.filter(function(p){return p.cat.includes('Soft');}).length},
+    {cat:'FM (Total)',vert:'FM',bud:d.tbfm||480000,act:d.tafm||450000,progs:progs.filter(function(p){return p.vert==='FM';}).length},
+    {cat:'PM (Total)',vert:'PM',bud:d.tbpm||320000,act:d.tapm||304000,progs:progs.filter(function(p){return p.vert==='PM';}).length},
+    {cat:'Hospitality (Total)',vert:'Hosp',bud:d.tbho||400000,act:d.taho||344400,progs:progs.filter(function(p){return p.vert==='Hosp';}).length},
+    {cat:'GRAND TOTAL',vert:'All',bud:d.tbu||1200000,act:d.tsp||1098400,progs:progs.length,isTot:true},
+  ];
+  document.getElementById('tr-bud-body').innerHTML = budSummary.map(function(r){
+    var varAmt = r.act - r.bud; var varPct = Math.round(varAmt/r.bud*100); var over = varAmt > 0;
+    var enrolled = progs.filter(function(p){return r.vert==='All'||p.vert===r.vert||p.vert==='All';}).reduce(function(s,p){return s+p.enr;},0);
+    var cph = enrolled>0?Math.round(r.act/enrolled):0;
+    var st = over?'pill-r':Math.abs(varPct)<=5?'pill-g':'pill-a';
+    var stTxt = over?'Over budget':Math.abs(varPct)<=5?'On budget':'Under budget';
+    var rowStyle = r.isTot?'style="font-weight:600;background:rgba(255,255,255,0.03)"':'';
+    return '<tr '+rowStyle+'><td>'+(r.isTot?'<strong>'+r.cat+'</strong>':r.cat)+'</td>'
+      +'<td><span class="pill pill-'+(r.vert==='FM'?'g':r.vert==='PM'?'b':r.vert==='Hosp'?'a':'p')+'" style="font-size:8px">'+r.vert+'</span></td>'
+      +'<td class="num">₹'+(r.bud/100000).toFixed(2)+'L</td>'
+      +'<td class="num">₹'+(r.act/100000).toFixed(2)+'L</td>'
+      +'<td class="num" style="color:'+(over?RC:GC)+'">'+(over?'+':'-')+'₹'+(Math.abs(varAmt)/1000).toFixed(0)+'K</td>'
+      +'<td class="num" style="color:'+(over?RC:GC)+'">'+(over?'+':'')+(varPct||0)+'%</td>'
+      +'<td class="num">'+r.progs+'</td>'
+      +'<td class="num">'+(enrolled>0?enrolled.toLocaleString():'-')+'</td>'
+      +'<td class="num">'+(cph>0?'₹'+cph.toLocaleString():'-')+'</td>'
+      +'<td><span class="pill '+st+'">'+stTxt+'</span></td></tr>';
+  }).join('');
+
+  var comp=[
+    {n:'POSH Awareness',b:'Sexual Harassment Act 2013',fm:91,pm:96,ho:88,due:'2026-03-31',risk:'₹50K penalty + reputation'},
+    {n:'OSH Code — Safety Induction',b:'OSH Code 2020',fm:78,pm:82,ho:71,due:'2026-04-30',risk:'₹2L/establishment'},
+    {n:'FSSAI Food Safety',b:'Food Safety Act 2006',fm:0,pm:0,ho:90,due:'2026-05-15',risk:'License cancellation'},
+    {n:'Fire Safety Training',b:'Fire Services Act',fm:86,pm:91,ho:84,due:'2026-06-30',risk:'Site closure'},
+    {n:'CLRA Contractor Awareness',b:'CLRA 1970',fm:74,pm:68,ho:62,due:'2026-04-30',risk:'₹1L fine/incident'},
+    {n:'Data Privacy Awareness',b:'DPDP Act 2023',fm:62,pm:74,ho:58,due:'2026-06-30',risk:'₹250Cr penalty (co.)'}
+  ];
+  var cp2=function(v){return v>=90?'pill-g':v>=75?'pill-a':'pill-r';};
+  document.getElementById('tr-comp-body').innerHTML=comp.map(function(c){
+    var mn=Math.min(c.fm||100,c.pm||100,c.ho||100);
+    return '<tr><td>'+c.n+'</td><td style="font-size:10px;color:var(--tx3)">'+c.b+'</td><td><span class="pill '+cp2(c.fm)+'">'+( c.fm||'N/A')+(c.fm?'%':'')+'</span></td><td><span class="pill '+cp2(c.pm)+'">'+( c.pm||'N/A')+(c.pm?'%':'')+'</span></td><td><span class="pill '+cp2(c.ho)+'">'+( c.ho||'N/A')+(c.ho?'%':'')+'</span></td><td style="font-family:\'DM Mono\',monospace;font-size:10px;color:'+(new Date(c.due)<new Date()?RC:'var(--tx3)')+'">'+c.due+'</td><td style="font-size:10px;color:var(--r)">'+c.risk+'</td><td><span class="pill '+(mn>=90?'pill-g':mn>=75?'pill-a':'pill-r')+'">'+(mn>=90?'On track':mn>=75?'Watch':'Critical')+'</span></td></tr>';
+  }).join('');
+
+  var certs=[
+    {cert:'HVAC R410A',role:'MEP Technician',vert:'FM',ok:28,exp:6,lapsed:3,tot:37,cost:12000,pri:'Critical'},
+    {cert:'BMS Operator Licence',role:'BMS Engineer',vert:'FM',ok:14,exp:3,lapsed:1,tot:18,cost:18000,pri:'Critical'},
+    {cert:'RERA Certification',role:'Portfolio Manager',vert:'PM',ok:22,exp:2,lapsed:0,tot:24,cost:15000,pri:'High'},
+    {cert:'FSSAI Supervisor',role:'F&B Supervisor',vert:'Hosp',ok:36,exp:8,lapsed:4,tot:48,cost:8000,pri:'High'},
+    {cert:'Fire Safety Officer',role:'Safety Officer',vert:'FM',ok:8,exp:1,lapsed:0,tot:9,cost:22000,pri:'High'},
+    {cert:'First Aid — Level 2',role:'All supervisors',vert:'All',ok:142,exp:28,lapsed:12,tot:182,cost:4500,pri:'Medium'},
+    {cert:'Electrical Licence (LT)',role:'Electrician',vert:'FM',ok:19,exp:4,lapsed:2,tot:25,cost:9000,pri:'Critical'},
+    {cert:'NSDC PMKVY — HK',role:'HK Supervisor',vert:'Hosp',ok:54,exp:6,lapsed:0,tot:60,cost:0,pri:'Medium'}
+  ];
+  document.getElementById('tr-cert-body').innerHTML=certs.map(function(c){
+    var cov=Math.round(c.ok/c.tot*100);
+    var ug=c.lapsed>0||c.exp>c.ok*.2?'pill-r':c.exp>3?'pill-a':'pill-g';
+    return '<tr><td>'+c.cert+'</td><td style="font-size:10px;color:var(--tx3)">'+c.role+'</td><td><span class="pill pill-'+(c.vert==='FM'?'g':c.vert==='PM'?'b':c.vert==='Hosp'?'a':'p')+'" style="font-size:8px">'+c.vert+'</span></td><td class="num" style="color:var(--g)">'+c.ok+'</td><td class="num" style="color:var(--a)">'+c.exp+'</td><td class="num" style="color:'+(c.lapsed>0?RC:'var(--tx3)')+'">'+c.lapsed+'</td><td><span class="pill '+(cov>=90?'pill-g':cov>=75?'pill-a':'pill-r')+'">'+cov+'%</span></td><td class="num">'+(c.cost>0?'₹'+c.cost.toLocaleString('en-IN'):'Free')+'</td><td><span class="pill '+ug+'">'+c.pri+'</span></td></tr>';
+  }).join('');
+
+  drawTrainingMatrix();
+}
+
+function drawTrainingMatrix() {
+  var mx = getMx();
+  if (!mx.length) { seedTraining(); mx = getMx(); }
+  var progs = getProgs();
+  var df = (document.getElementById('tr-dept-f')||{}).value||'';
+  var sf = (document.getElementById('tr-status-f')||{}).value||'';
+  var sr = ((document.getElementById('tr-search')||{}).value||'').toLowerCase();
+  var fil = mx.filter(function(e){
+    return (!df||e.dept===df) && (!sr||e.name.toLowerCase().includes(sr)||e.id.toLowerCase().includes(sr)) &&
+      (!sf||Object.values(e.trainings).includes(sf));
+  });
+  var relProgs = progs.filter(function(p){return !df||p.vert==='All'||p.vert===df;});
+  var head = document.getElementById('tr-mx-head');
+  var body = document.getElementById('tr-mx-body');
+  if (!head||!body) return;
+  head.innerHTML='<tr><th>Employee</th><th>ID</th><th>Dept</th><th>Role</th><th>Manager</th><th>Completion</th>'+relProgs.map(function(p){return '<th style="min-width:70px;white-space:normal;line-height:1.3">'+(p.name.length>12?p.name.slice(0,11)+'…':p.name)+'</th>';}).join('')+'</tr>';
+  var sc={'Completed':GC,'In Progress':AC,'Not Started':'rgba(255,255,255,.12)','Overdue':RC};
+  var tc={'Completed':'#001a0f','In Progress':'#1a0f00','Not Started':'#4a5168','Overdue':'#1a000a'};
+  var ic={'Completed':'✓','In Progress':'◑','Not Started':'○','Overdue':'!'};
+  body.innerHTML = fil.length ? fil.map(function(e){
+    var piList = progs.map(function(p,pi){return {p:p,pi:pi};}).filter(function(x){return x.p.vert==='All'||x.p.vert===e.dept;}).map(function(x){return x.pi;});
+    var done = piList.filter(function(pi){return e.trainings[pi]==='Completed';}).length;
+    var cp = piList.length>0?Math.round(done/piList.length*100):0;
+    return '<tr><td style="font-weight:600">'+e.name+'</td><td style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--tx3)">'+e.id+'</td><td><span class="pill pill-'+(e.dept==='FM'?'g':e.dept==='PM'?'b':'a')+'" style="font-size:8px">'+e.dept+'</span></td><td style="font-size:10px;color:var(--tx2)">'+e.role+'</td><td style="font-size:10px;color:var(--tx3)">'+e.mgr+'</td><td style="font-family:\'DM Mono\',monospace;font-size:11px;font-weight:600;color:'+(cp>=90?GC:cp>=70?AC:RC)+'">'+cp+'%</td>'+
+      relProgs.map(function(p,rpi){
+        var pi=progs.indexOf(p), st=e.trainings[pi]||'Not Started';
+        return '<td style="text-align:center"><span title="'+st+'" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:4px;font-size:10px;font-weight:700;background:'+sc[st]+';color:'+tc[st]+'">'+ic[st]+'</span></td>';
+      }).join('')+'</tr>';
+  }).join('') : '<tr><td colspan="20" style="text-align:center;color:var(--tx3);padding:18px">No employees match filter</td></tr>';
+}
+
+function saveProg() {
+  var progs = getProgs();
+  progs.push({
+    name:(document.getElementById('pg-name')||{}).value||'New Programme',
+    cat:(document.getElementById('pg-cat')||{}).value||'Technical / Trade',
+    vert:(document.getElementById('pg-vert')||{}).value||'All',
+    mand:(document.getElementById('pg-mand')||{}).value||'No',
+    hrs:parseInt((document.getElementById('pg-hrs')||{}).value)||0,
+    bud:parseFloat((document.getElementById('pg-bud')||{}).value)||0,
+    cost:parseFloat((document.getElementById('pg-cost')||{}).value)||0,
+    enr:parseInt((document.getElementById('pg-enr')||{}).value)||0,
+    done:parseInt((document.getElementById('pg-done')||{}).value)||0,
+    score:parseInt((document.getElementById('pg-score')||{}).value)||75,
+    lift:parseInt((document.getElementById('pg-lift')||{}).value)||0
+  });
+  saveProgs(progs);
+  hideModal('prog-modal');
+  drawTraining();
+  toast('Programme added');
+}
+
+function saveEmp() {
+  var mx = getMx(), progs = getProgs();
+  var dept = (document.getElementById('em-dept')||{}).value||'FM';
+  var trainings = {};
+  progs.forEach(function(p,pi){if(p.vert==='All'||p.vert===dept) trainings[pi]='Not Started';});
+  mx.push({
+    id:(document.getElementById('em-id')||{}).value||'EMP-'+Date.now(),
+    name:(document.getElementById('em-name')||{}).value||'New Employee',
+    dept:dept,
+    role:(document.getElementById('em-role')||{}).value||'',
+    mgr:(document.getElementById('em-mgr')||{}).value||'',
+    trainings:trainings
+  });
+  saveMx(mx);
+  hideModal('emp-modal');
+  drawTrainingMatrix();
+  toast('Employee added to matrix');
+}
+
+// ===================== GOALS =====================
+function drawGoals() {
+  var goals = getGoals();
+  var crit = goals.filter(function(g){return g.pct<40;});
+  var watch = goals.filter(function(g){return g.pct>=40&&g.pct<70;});
+  var good = goals.filter(function(g){return g.pct>=70;});
+  function goalHtml(list) {
+    if (!list.length) return '<div style="font-size:11px;color:var(--tx3);padding:10px 0">None in this category</div>';
+    return list.map(function(g){
+      var bc = g.pct>=70?GC:g.pct>=40?AC:RC;
+      return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)">' +
+        '<div style="flex:1"><div style="font-size:11px;color:var(--tx);margin-bottom:2px">'+g.name+'</div>' +
+        '<div style="font-size:10px;color:var(--tx3);font-family:\'DM Mono\',monospace">'+g.cur+' → '+g.tgt+' · '+g.dl+' · '+g.own+'</div></div>' +
+        '<div style="width:110px"><div style="height:4px;background:var(--surf2);border-radius:2px;overflow:hidden;margin-bottom:3px"><div style="width:'+g.pct+'%;height:100%;background:'+bc+';border-radius:2px"></div></div>' +
+        '<div style="font-size:10px;font-family:\'DM Mono\',monospace;text-align:right;color:'+bc+'">'+g.pct+'%</div></div>' +
+        '<span class="pill pill-'+( g.pct>=70?'g':g.pct>=40?'a':'r')+'" style="font-size:8px">'+g.cat+'</span>' +
+        '</div>';
+    }).join('');
+  }
+  document.getElementById('g-crit').innerHTML = goalHtml(crit);
+  document.getElementById('g-watch').innerHTML = goalHtml(watch);
+  document.getElementById('g-good').innerHTML = goalHtml(good);
+}
+
+function saveGoal() {
+  var goals = getGoals();
+  goals.push({
+    name:(document.getElementById('gl-name')||{}).value||'New Goal',
+    cat:(document.getElementById('gl-cat')||{}).value||'HR',
+    cur:(document.getElementById('gl-cur')||{}).value||'—',
+    tgt:(document.getElementById('gl-tgt')||{}).value||'—',
+    pct:parseInt((document.getElementById('gl-pct')||{}).value)||0,
+    dl:(document.getElementById('gl-dl')||{}).value||'2026-12',
+    own:(document.getElementById('gl-own')||{}).value||'—'
+  });
+  saveGoals(goals);
+  hideModal('goal-modal');
+  drawGoals();
+  toast('Goal saved');
+}
+
+// ===================== FORECAST =====================
+function drawForecast() {
+  var mk = curMK(), ad = allData();
+  var idx = MK.indexOf(mk);
+  var next = MK[Math.min(idx+1, MK.length-1)];
+  var nextLbl = MO[Math.min(idx+1, MO.length-1)];
+  var lbl = document.getElementById('fc-lbl');
+  if(lbl) lbl.textContent = nextLbl;
+
+  function wma(key) {
+    var vals = [];
+    for (var i = Math.max(0, idx-2); i <= idx; i++) {
+      var dd = ad[MK[i]]; if(dd) vals.push(dd[key]||D0[key]||0);
+    }
+    if (!vals.length) return D0[key]||0;
+    var w = [1,2,3].slice(3-vals.length);
+    var ws = w.reduce(function(a,b){return a+b;},0);
+    return vals.reduce(function(s,v,i){return s+v*w[i];},0)/ws;
+  }
+
+  function fcCard(lbl, cur, fc, unit, dir) {
+    var better = dir==='lower'?fc<cur:fc>cur;
+    var cls = better?'up':Math.abs(fc-cur)<Math.abs(cur)*.02?'nu':'dn';
+    var arrow = better?'↓':'↑';
+    function fv(v){return unit==='%'?fmt(v,1)+'%':unit==='₹K'?'₹'+Math.round(v/1000)+'K':unit==='₹Cr'?'₹'+fmt(v,1)+'Cr':unit==='₹L'?'₹'+fmt(v,1)+'L':unit==='x'?fmt(v,1)+'x':Math.round(v)+(unit||'');}
+    return '<div class="fcc"><div class="ai-badge">AI</div><div class="fcl">'+lbl+'</div><div class="fccur">Now: '+fv(cur)+'</div><div class="fcv '+cls+'">'+arrow+' '+fv(fc)+'</div><div class="fct">Forecast: '+nextLbl+'</div></div>';
+  }
+
+  var d = curD();
+  document.getElementById('fc-wf').innerHTML = [
+    fcCard('Headcount',d.hc,Math.round(wma('hc')+12),'','higher'),
+    fcCard('Vacancy rate',d.vac,+(wma('vac')-.3).toFixed(1),'%','lower'),
+    fcCard('Skills coverage',d.ski,Math.round(wma('ski')+1.5),'%','higher'),
+    fcCard('Workforce cost vs budget',d.cvb,+(wma('cvb')-.4).toFixed(1),'%','lower')
+  ].join('');
+  document.getElementById('fc-rec').innerHTML = [
+    fcCard('TTF — FM',d.tfm,Math.round(wma('tfm')-1),'d','lower'),
+    fcCard('Cost per hire',d.cph,Math.round(wma('cph')-800),'₹K','lower'),
+    fcCard('Offer acceptance',d.oar,+(wma('oar')+1.5).toFixed(1),'%','higher'),
+    fcCard('Quality of hire',d.qoh,+(wma('qoh')+.1).toFixed(1),'x','higher')
+  ].join('');
+  document.getElementById('fc-ret').innerHTML = [
+    fcCard('Voluntary attrition',d.vt,+(wma('vt')+.8).toFixed(1),'%','lower'),
+    fcCard('First-year attrition',d.fya,+(wma('fya')-.5).toFixed(1),'%','lower'),
+    fcCard('Flight risk count',d.flr,Math.round(wma('flr')+8),'','lower'),
+    fcCard('eNPS — Hosp',d.eho,Math.round(wma('eho')-2),'','higher')
+  ].join('');
+  document.getElementById('fc-fin').innerHTML = [
+    fcCard('Monthly payroll',d.ptt,+(wma('ptt')+.15).toFixed(1),'₹Cr','lower'),
+    fcCard('OT cost',d.otc,Math.round(wma('otc')+1),'₹L','lower'),
+    fcCard('Revenue per employee',d.rpe,+(wma('rpe')+.04).toFixed(2),'₹L','higher'),
+    fcCard('Vacancy cost',d.vco,Math.round(wma('vco')+1),'₹L','lower')
+  ].join('');
+
+  var hLbls = winLbls(mk);
+  var hAttr = winVals(mk,'vt');
+  var fcAttr = +(wma('vt')+.8).toFixed(1);
+  mc('ch-fc-attr',{type:'line',data:{labels:[...hLbls,nextLbl+'*'],datasets:[
+    {data:[...hAttr,null],borderColor:GC,tension:.4,pointRadius:3,backgroundColor:'rgba(0,214,143,.06)',fill:true},
+    {data:[...Array(hAttr.length-1).fill(null),hAttr[hAttr.length-1],fcAttr],borderColor:PC,borderDash:[5,3],tension:.4,pointRadius:Array(hAttr.length-1).fill(0).concat([4,5]),backgroundColor:'transparent'}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return v+'%';};return o;})()});
+
+  var hCph = winVals(mk,'cph');
+  var fcCph = Math.round(wma('cph')-800);
+  mc('ch-fc-cph',{type:'line',data:{labels:[...hLbls,nextLbl+'*'],datasets:[
+    {data:[...hCph,null],borderColor:AC,tension:.4,pointRadius:3,backgroundColor:'transparent'},
+    {data:[...Array(hCph.length-1).fill(null),hCph[hCph.length-1],fcCph],borderColor:PC,borderDash:[5,3],tension:.4,pointRadius:Array(hCph.length-1).fill(0).concat([4,5]),backgroundColor:'transparent'}
+  ]},options:(function(){var o=baseOpts();o.scales.y.ticks.callback=function(v){return '₹'+Math.round(v/1000)+'K';};return o;})()});
+}
+
+// ===================== DATA ENTRY =====================
+// ===================== DATA ENTRY — SUB-TABS =====================
+function deTab(id, btn) {
+  document.querySelectorAll('.de-sec').forEach(function(s){ s.classList.remove('on'); });
+  document.querySelectorAll('.de-tb').forEach(function(b){ b.classList.remove('on'); });
+  var el = document.getElementById(id);
+  if (el) el.classList.add('on');
+  if (btn) btn.classList.add('on');
+  // Render matrix when that tab opens
+  if (id === 'de-s13') renderMxEditor();
+  if (id === 'de-s10') renderWelfareRows();
+  if (id === 'de-s11') renderRecruiter2Rows();
+  if (id === 'de-s6')  renderProgRows();
+  if (id === 'de-s14') renderGoalRows();
+  if (id === 'de-s12') load9Box();
+}
+
+function populateForm() {
+  var mk = (document.getElementById('de-sel')||{}).value || curMK();
+  var d = allData()[mk] || Object.assign({}, D0);
+  Object.entries(FM).forEach(function(entry) {
+    var el = document.getElementById(entry[0]);
+    if (el && d[entry[1]] !== undefined) el.value = d[entry[1]];
+  });
+}
+
+function saveMonth() {
+  var mk = (document.getElementById('de-sel')||{}).value || curMK();
+  var store = allData();
+  var entry = Object.assign({}, D0, store[mk] || {});
+  Object.entries(FM).forEach(function(e){
+    var el = document.getElementById(e[0]);
+    if (el && el.value !== '') {
+      var v = parseFloat(el.value);
+      entry[e[1]] = isNaN(v) ? el.value : v;
+    }
+  });
+  // Also save extra fields not in FM map
+  var extras = ['f-hcfm','f-hcpm','f-hcho','f-njn','f-ext','f-trf',
+    'f-src1','f-src2','f-src3','f-src4','f-src5','f-ofm','f-ofa','f-rqo','f-rqc',
+    'f-ex1','f-ex2','f-ex3','f-ex4','f-ex5','f-rex','f-nrx',
+    'f-enp','f-end','f-sp','f-sn','f-sneg','f-abfm','f-abpm','f-abho',
+    'f-scc','f-lpc','f-tpy','f-hdc','f-abc','f-otl','f-rsp','f-ldsp',
+    'f-tbss','f-tass','f-tbdg','f-tadg',
+    'nb-hh','nb-mh','nb-lh','nb-hm','nb-mm','nb-lm','nb-hl','nb-ml','nb-ll',
+    'cb1-avg','cb1-mid','cb1-cr','cb1-m','cb1-f','cb1-g',
+    'cb2-avg','cb2-mid','cb2-cr','cb2-m','cb2-f','cb2-g',
+    'cb3-avg','cb3-mid','cb3-cr','cb3-m','cb3-f','cb3-g',
+    'cb4-avg','cb4-mid','cb4-cr','cb4-m','cb4-f','cb4-g',
+    'cb5-avg','cb5-mid','cb5-cr','cb5-m','cb5-f','cb5-g'];
+  extras.forEach(function(id){
+    var el = document.getElementById(id);
+    if (el && el.value !== '') {
+      var v = parseFloat(el.value);
+      entry[id.replace('f-','')] = isNaN(v) ? el.value : v;
+    }
+  });
+  store[mk] = entry;
+  saveAllData(store);
+  toast('✓ Saved for ' + (MO[MK.indexOf(mk)] || mk));
+  var active = document.querySelector('.sec.on');
+  if (active && active.id !== 'data-entry') render(active.id);
+}
+
+function copyPrev() {
+  var mk = (document.getElementById('de-sel')||{}).value || curMK();
+  var idx = MK.indexOf(mk);
+  if (idx === 0) { toast('No previous month'); return; }
+  var prev = allData()[MK[idx-1]];
+  if (!prev) { toast('No data for previous month'); return; }
+  Object.entries(FM).forEach(function(e){
+    var el = document.getElementById(e[0]);
+    if (el && prev[e[1]] !== undefined) el.value = prev[e[1]];
+  });
+  toast('Previous month loaded — edit and save');
+}
+
+// ===================== RECRUITER ROWS (Tab 2 inline & Tab 11) =====================
+function getRecs() { return window._cache.hr_recruiters || []; }
+function saveRecs(a) { window._cache.hr_recruiters = a; fbSave('hr_recruiters', a); }
+
+function addRecruiterRow() {
+  var tb = document.getElementById('rec-tbody');
+  if (!tb) return;
+  var i = tb.rows.length;
+  var tr = tb.insertRow();
+  tr.innerHTML = recRowHTML(i, {name:'',vert:'FM',fills:'',ttf:'',qoh:'',oar:'',grade:''});
+}
+function recRowHTML(i, r) {
+  return '<td><input class="fi" type="text" placeholder="Name" value="'+esc(r.name||'')+'" data-f="name"></td>'+
+    '<td><select class="fi" data-f="vert"><option'+(r.vert==='FM'?' selected':'')+'>FM</option><option'+(r.vert==='PM'?' selected':'')+'>PM</option><option'+(r.vert==='Hosp'?' selected':'')+'>Hosp</option><option'+(r.vert==='All'?' selected':'')+'>All</option></select></td>'+
+    '<td><input class="fi" type="number" placeholder="12" value="'+esc(r.fills||'')+'" data-f="fills" style="width:55px"></td>'+
+    '<td><input class="fi" type="number" placeholder="38" value="'+esc(r.ttf||'')+'" data-f="ttf" style="width:55px"></td>'+
+    '<td><input class="fi" type="number" step="0.1" placeholder="7.2" value="'+esc(r.qoh||'')+'" data-f="qoh" style="width:55px"></td>'+
+    '<td><input class="fi" type="number" placeholder="74" value="'+esc(r.oar||'')+'" data-f="oar" style="width:55px"></td>'+
+    '<td><input class="fi" type="number" step="0.1" placeholder="8.1" value="'+esc(r.grade||'')+'" data-f="grade" style="width:55px"></td>'+
+    '<td><button class="btn btn-gh" style="padding:3px 8px;font-size:10px" onclick="this.closest(\'tr\').remove()">✕</button></td>';
+}
+
+function addRecruiter2Row() {
+  var tb = document.getElementById('rec2-tbody');
+  if (!tb) return;
+  var tr = tb.insertRow();
+  tr.innerHTML = rec2RowHTML({name:'',vert:'FM',fills:'',ttf:'',qoh:'',oar:'',grade:'',hfm:'',hpm:'',hho:''});
+}
+function rec2RowHTML(r) {
+  return '<td><input class="fi" type="text" placeholder="Meena R." value="'+esc(r.name||'')+'" data-f="name"></td>'+
+    '<td><select class="fi" data-f="vert"><option'+(r.vert==='FM'?' selected':'')+'>FM</option><option'+(r.vert==='PM'?' selected':'')+'>PM</option><option'+(r.vert==='Hosp'?' selected':'')+'>Hosp</option><option'+(r.vert==='All'?' selected':'')+'>All</option></select></td>'+
+    '<td><input class="fi" type="number" placeholder="14" value="'+esc(r.fills||'')+'" data-f="fills" style="width:50px"></td>'+
+    '<td><input class="fi" type="number" placeholder="36" value="'+esc(r.ttf||'')+'" data-f="ttf" style="width:50px"></td>'+
+    '<td><input class="fi" type="number" step="0.1" placeholder="7.4" value="'+esc(r.qoh||'')+'" data-f="qoh" style="width:50px"></td>'+
+    '<td><input class="fi" type="number" placeholder="78" value="'+esc(r.oar||'')+'" data-f="oar" style="width:50px"></td>'+
+    '<td><input class="fi" type="number" step="0.1" placeholder="8.2" value="'+esc(r.grade||'')+'" data-f="grade" style="width:50px"></td>'+
+    '<td><input class="fi" type="number" placeholder="6" value="'+esc(r.hfm||'')+'" data-f="hfm" style="width:50px"></td>'+
+    '<td><input class="fi" type="number" placeholder="4" value="'+esc(r.hpm||'')+'" data-f="hpm" style="width:50px"></td>'+
+    '<td><input class="fi" type="number" placeholder="4" value="'+esc(r.hho||'')+'" data-f="hho" style="width:50px"></td>'+
+    '<td><button class="btn btn-gh" style="padding:3px 8px;font-size:10px" onclick="this.closest(\'tr\').remove()">✕</button></td>';
+}
+function renderRecruiter2Rows() {
+  var tb = document.getElementById('rec2-tbody');
+  if (!tb) return;
+  var recs = getRecs();
+  if (!recs.length) {
+    recs = [
+      {name:'Meena R.',vert:'FM',fills:14,ttf:36,qoh:7.4,oar:78,grade:8.2,hfm:8,hpm:4,hho:2},
+      {name:'Rahul M.',vert:'PM',fills:11,ttf:29,qoh:7.8,oar:82,grade:8.6,hfm:2,hpm:7,hho:2},
+      {name:'Divya S.',vert:'Hosp',fills:16,ttf:22,qoh:6.8,oar:68,grade:7.4,hfm:2,hpm:2,hho:12},
+      {name:'Karan P.',vert:'All',fills:9,ttf:44,qoh:6.2,oar:64,grade:6.8,hfm:3,hpm:4,hho:2}
+    ];
+    saveRecs(recs);
+  }
+  tb.innerHTML = recs.map(function(r){ return '<tr>'+rec2RowHTML(r)+'</tr>'; }).join('');
+}
+function saveRecruiterRows() {
+  var tb = document.getElementById('rec2-tbody');
+  if (!tb) return;
+  var rows = [];
+  Array.from(tb.rows).forEach(function(tr){
+    var obj = {};
+    tr.querySelectorAll('[data-f]').forEach(function(el){ obj[el.dataset.f] = el.value; });
+    if (obj.name) rows.push(obj);
+  });
+  saveRecs(rows);
+  toast('✓ Recruiters saved');
+}
+
+// ===================== SUCCESSION ROWS (Tab 5) =====================
+function getSucc() { return window._cache.hr_succ || []; }
+function saveSucc(a) { window._cache.hr_succ = a; fbSave('hr_succ', a); }
+function addSuccRow() {
+  var tb = document.getElementById('succ-tbody');
+  if (!tb) return;
+  var tr = tb.insertRow();
+  tr.innerHTML = succRowHTML({role:'',vert:'FM',rn:'',r1:'',r2:'',risk:'Medium'});
+}
+function succRowHTML(r) {
+  return '<td><input class="fi" type="text" placeholder="Site Manager" value="'+esc(r.role||'')+'" data-f="role"></td>'+
+    '<td><select class="fi" data-f="vert"><option'+(r.vert==='FM'?' selected':'')+'>FM</option><option'+(r.vert==='PM'?' selected':'')+'>PM</option><option'+(r.vert==='Hosp'?' selected':'')+'>Hosp</option><option'+(r.vert==='All'?' selected':'')+'>All</option></select></td>'+
+    '<td><input class="fi" type="text" placeholder="Rajesh K." value="'+esc(r.rn||'')+'" data-f="rn"></td>'+
+    '<td><input class="fi" type="text" placeholder="Meera S." value="'+esc(r.r1||'')+'" data-f="r1"></td>'+
+    '<td><input class="fi" type="text" placeholder="Akash P." value="'+esc(r.r2||'')+'" data-f="r2"></td>'+
+    '<td><select class="fi" data-f="risk"><option'+(r.risk==='High'?' selected':'')+'>High</option><option'+(r.risk==='Medium'?' selected':'')+'>Medium</option><option'+(r.risk==='Low'?' selected':'')+'>Low</option></select></td>'+
+    '<td><button class="btn btn-gh" style="padding:3px 8px;font-size:10px" onclick="this.closest(\'tr\').remove()">✕</button></td>';
+}
+function renderSuccRows() {
+  var tb = document.getElementById('succ-tbody');
+  if (!tb) return;
+  var data = getSucc();
+  if (!data.length) {
+    data = [
+      {role:'Head of FM Operations',vert:'FM',rn:'Suresh K.',r1:'Anil T.',r2:'Ravi J.',risk:'High'},
+      {role:'Portfolio Director',vert:'PM',rn:'Kavya S.',r1:'Neha V.',r2:'',risk:'Medium'},
+      {role:'F&B Manager',vert:'Hosp',rn:'Deepak R.',r1:'Fatima N.',r2:'Pooja H.',risk:'Low'}
+    ];
+    saveSucc(data);
+  }
+  tb.innerHTML = data.map(function(r){ return '<tr>'+succRowHTML(r)+'</tr>'; }).join('');
+}
+
+// ===================== TRAINING PROGRAMME ROWS (Tab 6b) =====================
+function renderProgRows() {
+  var tb = document.getElementById('prog-tbody');
+  if (!tb) return;
+  var progs = getProgs();
+  var cats = ['Technical / Trade','Compliance / Statutory','Manager Effectiveness','Leadership','Safety / OSH','Soft Skills','Digital / HRMS'];
+  tb.innerHTML = progs.map(function(p, i){
+    var catOpts = cats.map(function(c){ return '<option'+(p.cat===c?' selected':'')+'>'+c+'</option>'; }).join('');
+    return '<tr>'+
+      '<td><input class="fi" type="text" value="'+esc(p.name||'')+'" placeholder="Programme name" data-pi="'+i+'" data-f="name" style="min-width:160px"></td>'+
+      '<td><select class="fi" data-pi="'+i+'" data-f="cat">'+catOpts+'</select></td>'+
+      '<td><select class="fi" data-pi="'+i+'" data-f="vert"><option'+(p.vert==='FM'?' selected':'')+'>FM</option><option'+(p.vert==='PM'?' selected':'')+'>PM</option><option'+(p.vert==='Hosp'?' selected':'')+'>Hosp</option><option'+(p.vert==='All'?' selected':'')+'>All</option></select></td>'+
+      '<td><select class="fi" data-pi="'+i+'" data-f="mand"><option'+(p.mand==='Yes'?' selected':'')+'>Yes</option><option'+(p.mand==='No'?' selected':'')+'>No</option></select></td>'+
+      '<td><input class="fi" type="number" value="'+esc(p.hrs||'')+'" placeholder="24" data-pi="'+i+'" data-f="hrs" style="width:55px"></td>'+
+      '<td><input class="fi" type="number" value="'+esc(p.bud||'')+'" placeholder="100000" data-pi="'+i+'" data-f="bud" style="width:90px"></td>'+
+      '<td><input class="fi" type="number" value="'+esc(p.cost||'')+'" placeholder="96000" data-pi="'+i+'" data-f="cost" style="width:90px"></td>'+
+      '<td><input class="fi" type="number" value="'+esc(p.enr||'')+'" placeholder="40" data-pi="'+i+'" data-f="enr" style="width:55px"></td>'+
+      '<td><input class="fi" type="number" value="'+esc(p.done||'')+'" placeholder="28" data-pi="'+i+'" data-f="done" style="width:55px"></td>'+
+      '<td><input class="fi" type="number" step="0.1" value="'+esc(p.score||'')+'" placeholder="82" data-pi="'+i+'" data-f="score" style="width:55px"></td>'+
+      '<td><input class="fi" type="number" value="'+esc(p.lift||'')+'" placeholder="22" data-pi="'+i+'" data-f="lift" style="width:55px"></td>'+
+      '<td><button class="btn btn-gh" style="padding:3px 8px;font-size:10px" onclick="delProgRow('+i+')">✕</button></td>'+
+    '</tr>';
+  }).join('');
+}
+function addProgRow() {
+  var progs = getProgs();
+  progs.push({name:'New Programme',cat:'Technical / Trade',vert:'FM',mand:'No',hrs:8,bud:50000,cost:0,enr:0,done:0,score:0,lift:0});
+  saveProgs(progs);
+  renderProgRows();
+  renderMxEditor();
+}
+function delProgRow(i) {
+  var progs = getProgs();
+  progs.splice(i,1);
+  saveProgs(progs);
+  renderProgRows();
+  renderMxEditor();
+  toast('Programme removed');
+}
+function saveProgRows() {
+  var tb = document.getElementById('prog-tbody');
+  if (!tb) return;
+  var progs = getProgs();
+  tb.querySelectorAll('[data-pi]').forEach(function(el){
+    var i = parseInt(el.dataset.pi);
+    var f = el.dataset.f;
+    if (!progs[i]) return;
+    var v = el.tagName === 'SELECT' ? el.value : (el.value === '' ? progs[i][f] : (isNaN(parseFloat(el.value)) ? el.value : parseFloat(el.value)));
+    progs[i][f] = v;
+  });
+  saveProgs(progs);
+  toast('✓ Programmes saved');
+}
+
+// ===================== WELFARE EVENT ROWS (Tab 10) =====================
+var WF_CATS = ['Birthday','Events','Rewards','Meetings','Gifts','Health','Learning','Farewell','Sports','CSR'];
+function renderWelfareRows() {
+  var tb = document.getElementById('wevt-tbody');
+  if (!tb) return;
+  var evts = getEvents();
+  tb.innerHTML = evts.map(function(e, i){
+    var catOpts = WF_CATS.map(function(c){ return '<option'+(e.cat===c?' selected':'')+'>'+c+'</option>'; }).join('');
+    return '<tr>'+
+      '<td><input class="fi" type="date" value="'+esc(e.date||'')+'" data-ei="'+i+'" data-f="date" style="width:120px"></td>'+
+      '<td><input class="fi" type="text" value="'+esc(e.name||'')+'" placeholder="Event name" data-ei="'+i+'" data-f="name" style="min-width:140px"></td>'+
+      '<td><select class="fi" data-ei="'+i+'" data-f="cat">'+catOpts+'</select></td>'+
+      '<td><select class="fi" data-ei="'+i+'" data-f="vert"><option'+(e.vert==='All'?' selected':'')+'>All</option><option'+(e.vert==='FM'?' selected':'')+'>FM</option><option'+(e.vert==='PM'?' selected':'')+'>PM</option><option'+(e.vert==='Hosp'?' selected':'')+'>Hosp</option></select></td>'+
+      '<td><input class="fi" type="number" value="'+esc(e.part||'')+'" placeholder="120" data-ei="'+i+'" data-f="part" style="width:70px"></td>'+
+      '<td><input class="fi" type="number" value="'+esc(e.cost||'')+'" placeholder="45000" data-ei="'+i+'" data-f="cost" style="width:85px"></td>'+
+      '<td><input class="fi" type="number" value="'+esc(e.bud||'')+'" placeholder="50000" data-ei="'+i+'" data-f="bud" style="width:85px"></td>'+
+      '<td><input class="fi" type="number" step="0.1" value="'+esc(e.imp||'')+'" placeholder="8.2" data-ei="'+i+'" data-f="imp" style="width:55px"></td>'+
+      '<td><input class="fi" type="text" value="'+esc(e.by||'')+'" placeholder="HR Team" data-ei="'+i+'" data-f="by" style="width:90px"></td>'+
+      '<td><button class="btn btn-gh" style="padding:3px 8px;font-size:10px" onclick="delWelfareRow('+i+')">✕</button></td>'+
+    '</tr>';
+  }).join('');
+}
+function addWelfareRow() {
+  var evts = getEvents();
+  evts.push({date:new Date().toISOString().slice(0,10),name:'',cat:'Events',vert:'All',part:0,cost:0,bud:0,imp:8.0,by:''});
+  saveEvents(evts);
+  renderWelfareRows();
+}
+function delWelfareRow(i) {
+  var evts = getEvents();
+  evts.splice(i,1);
+  saveEvents(evts);
+  renderWelfareRows();
+  toast('Event removed');
+}
+function saveWelfareRows() {
+  var tb = document.getElementById('wevt-tbody');
+  if (!tb) return;
+  var evts = getEvents();
+  tb.querySelectorAll('[data-ei]').forEach(function(el){
+    var i = parseInt(el.dataset.ei);
+    var f = el.dataset.f;
+    if (!evts[i]) return;
+    var v = el.tagName === 'SELECT' ? el.value : el.value;
+    if (f === 'part' || f === 'cost' || f === 'bud' || f === 'imp') v = parseFloat(v)||0;
+    evts[i][f] = v;
+  });
+  saveEvents(evts);
+  toast('✓ Welfare events saved');
+}
+
+// ===================== 9-BOX NAMES (Tab 12) =====================
+var NB_KEYS = ['stars','hipot','growth','cstar','core','incon','evol','steady','under'];
+function save9Box() {
+  var nb = {};
+  NB_KEYS.forEach(function(k){
+    var el = document.getElementById('nb-'+k);
+    nb[k] = el ? el.value.split('\n').map(function(s){return s.trim();}).filter(Boolean) : [];
+  });
+  window._cache.hr_9box = nb; fbSave('hr_9box', nb);
+  toast('✓ Talent grid saved');
+}
+function load9Box() {
+  var nb = window._cache.hr_9box || {};
+  if (!Object.keys(nb).length) {
+    nb = {stars:['Rajesh K.','Meera S.'],hipot:['Akash P.','Divya R.'],growth:['Anil T.'],
+      cstar:['Sunita M.','Karan B.'],core:[],incon:[],evol:['Mohan V.'],steady:[],under:[]};
+    window._cache.hr_9box = nb; fbSave('hr_9box', nb);
+  }
+  NB_KEYS.forEach(function(k){
+    var el = document.getElementById('nb-'+k);
+    if (el) el.value = (nb[k]||[]).join('\n');
+  });
+}
+
+// ===================== TRAINING MATRIX EDITOR (Tab 13) =====================
+var MX_STATUSES = ['Completed','In Progress','Not Started','Overdue','N/A'];
+var MX_STATUS_CLASS = {'Completed':'st-c','In Progress':'st-p','Not Started':'st-n','Overdue':'st-o','N/A':'st-x'};
+
+function renderMxEditor() {
+  var headTr = document.getElementById('mx-head');
+  var tb = document.getElementById('mx-tbody');
+  if (!headTr || !tb) return;
+  var progs = getProgs();
+  var mx = getMx();
+
+  // Build header
+  headTr.innerHTML = '<th style="min-width:100px">Employee</th><th>Dept</th><th>Role</th><th>Manager</th>' +
+    progs.map(function(p, pi){
+      return '<th style="min-width:90px" title="'+esc(p.name)+'">'+shortProg(p.name)+'<br><span style="font-weight:400;color:var(--tx3)">'+(p.mand==='Yes'?'★ ':'')+p.vert+'</span></th>';
+    }).join('');
+
+  // Build rows
+  tb.innerHTML = mx.map(function(emp, ei){
+    return '<tr>'+
+      '<td><input class="fi" type="text" value="'+esc(emp.name||'')+'" data-ei="'+ei+'" data-f="name" style="min-width:90px"></td>'+
+      '<td><select class="fi" data-ei="'+ei+'" data-f="dept"><option'+(emp.dept==='FM'?' selected':'')+'>FM</option><option'+(emp.dept==='PM'?' selected':'')+'>PM</option><option'+(emp.dept==='Hosp'?' selected':'')+'>Hosp</option></select></td>'+
+      '<td><input class="fi" type="text" value="'+esc(emp.role||'')+'" data-ei="'+ei+'" data-f="role" style="min-width:90px"></td>'+
+      '<td><input class="fi" type="text" value="'+esc(emp.mgr||'')+'" data-ei="'+ei+'" data-f="mgr" style="min-width:80px"></td>'+
+      progs.map(function(p, pi){
+        var applicable = (p.vert === 'All' || p.vert === emp.dept);
+        var cur = applicable ? (emp.trainings && emp.trainings[pi] ? emp.trainings[pi] : 'Not Started') : 'N/A';
+        var cls = MX_STATUS_CLASS[cur] || 'st-n';
+        var opts = MX_STATUSES.map(function(s){ return '<option'+(s===cur?' selected':'')+'>'+s+'</option>'; }).join('');
+        return '<td><select class="mx-sel '+cls+'" data-ei="'+ei+'" data-pi="'+pi+'" onchange="mxSelChange(this)">'+opts+'</select></td>';
+      }).join('')+
+      '<td><button class="btn btn-gh" style="padding:3px 7px;font-size:10px" onclick="delMxEmployee('+ei+')">✕</button></td>'+
+    '</tr>';
+  }).join('');
+}
+
+function mxSelChange(sel) {
+  sel.className = 'mx-sel ' + (MX_STATUS_CLASS[sel.value] || 'st-n');
+}
+
+function shortProg(name) {
+  if (name.length <= 14) return name;
+  return name.slice(0,13)+'…';
+}
+
+function addMxEmployee() {
+  var mx = getMx();
+  mx.push({id:'EMP-'+(1001+mx.length),name:'New Employee',dept:'FM',role:'',mgr:'',trainings:{}});
+  saveMx(mx);
+  renderMxEditor();
+}
+
+function delMxEmployee(ei) {
+  var mx = getMx();
+  mx.splice(ei,1);
+  saveMx(mx);
+  renderMxEditor();
+  toast('Employee removed from matrix');
+}
+
+function addMxProgramme() {
+  var progs = getProgs();
+  progs.push({name:'New Programme',cat:'Technical / Trade',vert:'All',mand:'No',hrs:8,bud:0,cost:0,enr:0,done:0,score:0,lift:0});
+  saveProgs(progs);
+  renderMxEditor();
+  toast('Programme added — edit in Tab 6');
+}
+
+function fillAllCompleted() {
+  var mx = getMx();
+  var progs = getProgs();
+  mx.forEach(function(emp){
+    progs.forEach(function(p, pi){
+      if (p.vert === 'All' || p.vert === emp.dept) {
+        if (!emp.trainings) emp.trainings = {};
+        emp.trainings[pi] = 'Completed';
+      }
+    });
+  });
+  saveMx(mx);
+  renderMxEditor();
+  toast('All applicable marked Completed');
+}
+
+function saveMxRows() {
+  var tb = document.getElementById('mx-tbody');
+  if (!tb) return;
+  var mx = getMx();
+  // Save text fields
+  tb.querySelectorAll('[data-ei][data-f]').forEach(function(el){
+    var ei = parseInt(el.dataset.ei);
+    var f = el.dataset.f;
+    if (mx[ei]) mx[ei][f] = el.value;
+  });
+  // Save training status selects
+  tb.querySelectorAll('.mx-sel[data-ei]').forEach(function(sel){
+    var ei = parseInt(sel.dataset.ei);
+    var pi = parseInt(sel.dataset.pi);
+    if (mx[ei]) {
+      if (!mx[ei].trainings) mx[ei].trainings = {};
+      mx[ei].trainings[pi] = sel.value;
+    }
+  });
+  saveMx(mx);
+  toast('✓ Training matrix saved');
+}
+
+// ===================== GOALS ROWS (Tab 14) =====================
+function renderGoalRows() {
+  var tb = document.getElementById('goals-tbody');
+  if (!tb) return;
+  var goals = getGoals();
+  var cats = ['Retention','Recruitment','Engagement','Training','Compensation','Performance','Welfare','Financial'];
+  var prios = ['Critical','High','Medium','Low'];
+  tb.innerHTML = goals.map(function(g, i){
+    var catOpts = cats.map(function(c){ return '<option'+(g.cat===c?' selected':'')+'>'+c+'</option>'; }).join('');
+    var prioOpts = prios.map(function(p){ var sel = (g.prio||'High')===p?' selected':''; return '<option'+sel+'>'+p+'</option>'; }).join('');
+    return '<tr>'+
+      '<td><input class="fi" type="text" value="'+esc(g.name||'')+'" data-gi="'+i+'" data-f="name" style="min-width:160px"></td>'+
+      '<td><select class="fi" data-gi="'+i+'" data-f="cat">'+catOpts+'</select></td>'+
+      '<td><input class="fi" type="text" value="'+esc(g.cur||'')+'" placeholder="28.4%" data-gi="'+i+'" data-f="cur" style="width:70px"></td>'+
+      '<td><input class="fi" type="text" value="'+esc(g.tgt||'')+'" placeholder="18%" data-gi="'+i+'" data-f="tgt" style="width:70px"></td>'+
+      '<td><input class="fi" type="number" value="'+esc(g.pct||0)+'" min="0" max="100" data-gi="'+i+'" data-f="pct" style="width:60px"></td>'+
+      '<td><input class="fi" type="month" value="'+esc(g.dl||'')+'" data-gi="'+i+'" data-f="dl" style="width:120px"></td>'+
+      '<td><input class="fi" type="text" value="'+esc(g.own||'')+'" placeholder="Owner" data-gi="'+i+'" data-f="own" style="width:90px"></td>'+
+      '<td><select class="fi" data-gi="'+i+'" data-f="prio">'+prioOpts+'</select></td>'+
+      '<td><button class="btn btn-gh" style="padding:3px 8px;font-size:10px" onclick="delGoalRow('+i+')">✕</button></td>'+
+    '</tr>';
+  }).join('');
+}
+function addGoalRow() {
+  var goals = getGoals();
+  goals.push({name:'New Goal',cat:'Retention',cur:'',tgt:'',pct:0,dl:'2026-09',own:'',prio:'High'});
+  saveGoals(goals);
+  renderGoalRows();
+}
+function delGoalRow(i) {
+  var goals = getGoals();
+  goals.splice(i,1);
+  saveGoals(goals);
+  renderGoalRows();
+  toast('Goal removed');
+}
+function saveGoalRows() {
+  var tb = document.getElementById('goals-tbody');
+  if (!tb) return;
+  var goals = getGoals();
+  tb.querySelectorAll('[data-gi]').forEach(function(el){
+    var i = parseInt(el.dataset.gi);
+    var f = el.dataset.f;
+    if (!goals[i]) return;
+    goals[i][f] = f==='pct' ? (parseInt(el.value)||0) : el.value;
+  });
+  saveGoals(goals);
+  toast('✓ Goals saved');
+}
+
+// ===================== HELPER =====================
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function doExport() {
+  var data = {
+    metrics:allData(),
+    welfare_events:getEvents(),
+    training_programs:getProgs(),
+    training_matrix:getMx(),
+    goals:getGoals(),
+    recruiters:getRecs(),
+    succession:getSucc(),
+    talent_9box: window._cache.hr_9box || {}
+  };
+  var b = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = 'hr_command_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+  toast('Data exported');
+}
+
+// ===================== INIT =====================
+// App is initialised by Firebase onAuthStateChanged (in the <script type="module"> block above).
+// The ldate label is set once the user is logged in and data is loaded.
+document.getElementById('ldate').textContent = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+</script>
+</body>
+</html>
