@@ -913,10 +913,10 @@ const FM = {
 };
 
 // ===================== FIREBASE CACHE LAYER =====================
-// All data is SHARED — one Firestore collection "hr_shared" for all managers.
-// • Login: all 12 keys fetched in PARALLEL (Promise.all) → fast open ~1-2s
-// • Saves: instant to cache, async to Firestore → no wait on button click
-// • Real-time: onSnapshot on each key → all managers see changes live
+// ALL data stored in ONE Firestore document: hr_shared/allData
+// • Login  → 1 network request  (was 12) → opens in <2 sec
+// • Save   → 1 network request  (instant, fire-and-forget)
+// • Live   → 1 onSnapshot listener → all managers see changes instantly
 
 window._cache = {
   hr_data: {}, hr_data_seeded: false,
@@ -927,87 +927,82 @@ window._cache = {
   hr_recruiters: [], hr_succ: [], hr_9box: {}
 };
 
-var _snapshotUnsubs = []; // store unsubscribe handles
+var _snapshotUnsub = null;
 
-// ── FAST PARALLEL LOAD ───────────────────────────────────────────────────────
+// ── LOAD: 1 single Firestore read ────────────────────────────────────────────
 window.fbLoadAllData = async function() {
-  var db = window._db;
-  var keys = ['hr_data','hr_data_seeded','hr_wf_evts','hr_wf_seeded',
-               'hr_tr_progs','hr_tr_seeded','hr_tr_mx',
-               'hr_goals','hr_goals_seeded','hr_recruiters','hr_succ','hr_9box'];
-
-  // Fetch ALL 12 docs at the same time — not one by one
-  var snaps = await Promise.all(
-    keys.map(function(k){ return db.collection('hr_shared').doc(k).get(); })
-  );
-  snaps.forEach(function(snap, i) {
-    if (snap.exists) {
-      var val = snap.data().value;
-      try { window._cache[keys[i]] = JSON.parse(val); } catch(e) { window._cache[keys[i]] = val; }
-    }
-  });
+  var snap = await window._db.collection('hr_shared').doc('allData').get();
+  if (snap.exists) {
+    var saved = snap.data();
+    Object.keys(window._cache).forEach(function(k) {
+      if (saved[k] !== undefined) {
+        try {
+          window._cache[k] = typeof saved[k] === 'string' ? JSON.parse(saved[k]) : saved[k];
+        } catch(e) { window._cache[k] = saved[k]; }
+      }
+    });
+  }
 };
 
-// ── REAL-TIME LISTENERS (onSnapshot) ────────────────────────────────────────
-// Each key gets a live listener. When any manager saves, all other open
-// dashboards update automatically within 1-2 seconds.
+// ── SAVE: 1 single Firestore write (merges all cache into one doc) ────────────
+var _saveTimer = null;
+function fbSave() {
+  // Debounce — wait 600ms after last save before writing to Firestore
+  // This prevents hammering Firestore on rapid edits
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(function() {
+    var payload = {};
+    Object.keys(window._cache).forEach(function(k) {
+      try { payload[k] = JSON.stringify(window._cache[k]); } catch(e) {}
+    });
+    window._db.collection('hr_shared').doc('allData')
+      .set(payload)
+      .catch(function(e){ console.warn('Firestore save error:', e); });
+  }, 600);
+}
+
+// ── REAL-TIME: 1 onSnapshot listener ─────────────────────────────────────────
 function fbStartListeners() {
-  var db = window._db;
-  var liveKeys = ['hr_data','hr_wf_evts','hr_tr_progs','hr_tr_mx','hr_goals','hr_recruiters','hr_succ'];
-  // Stop any old listeners first
-  _snapshotUnsubs.forEach(function(u){ u(); });
-  _snapshotUnsubs = [];
-
-  liveKeys.forEach(function(key) {
-    var unsub = db.collection('hr_shared').doc(key).onSnapshot(function(snap) {
+  if (_snapshotUnsub) _snapshotUnsub();
+  _snapshotUnsub = window._db.collection('hr_shared').doc('allData')
+    .onSnapshot(function(snap) {
       if (!snap.exists) return;
-      var val = snap.data().value;
-      var parsed;
-      try { parsed = JSON.parse(val); } catch(e) { parsed = val; }
-      // Only update if value actually changed (avoid re-render on own saves)
-      if (JSON.stringify(parsed) === JSON.stringify(window._cache[key])) return;
-      window._cache[key] = parsed;
-      // Refresh the current visible section silently
-      try {
-        drawOverview();
-        var activeTab = document.querySelector('.tb.on');
-        if (activeTab) {
-          var label = activeTab.textContent.trim();
-          if (label === 'Goals') renderGoalRows();
-          if (label === 'Employee Welfare') { /* welfare chart re-renders via overview */ }
-          if (label === 'Training Matrix') renderMxEditor();
-        }
-        toast('🔄 Data updated by another manager');
-      } catch(e) {}
+      var saved = snap.data();
+      var changed = false;
+      Object.keys(window._cache).forEach(function(k) {
+        if (saved[k] === undefined) return;
+        try {
+          var incoming = typeof saved[k] === 'string' ? JSON.parse(saved[k]) : saved[k];
+          if (JSON.stringify(incoming) !== JSON.stringify(window._cache[k])) {
+            window._cache[k] = incoming;
+            changed = true;
+          }
+        } catch(e) {}
+      });
+      if (changed) {
+        try { drawOverview(); } catch(e) {}
+        toast('🔄 Updated by another manager');
+      }
     }, function(err){ console.warn('Snapshot error:', err); });
-    _snapshotUnsubs.push(unsub);
-  });
 }
 
-// ── SAVE (instant cache + async Firestore) ───────────────────────────────────
-function fbSave(key, value) {
-  window._db.collection('hr_shared').doc(key)
-    .set({ value: JSON.stringify(value) })
-    .catch(function(e){ console.warn('Firestore save error:', e); });
-}
-
-// ── Storage API ──────────────────────────────────────────────────────────────
+// ── Storage API ───────────────────────────────────────────────────────────────
 function allData()      { return window._cache.hr_data || {}; }
-function saveAllData(d) { window._cache.hr_data = d; fbSave('hr_data', d); }
+function saveAllData(d) { window._cache.hr_data = d; fbSave(); }
 
 function getEvents()    { return window._cache.hr_wf_evts || []; }
-function saveEvents(a)  { window._cache.hr_wf_evts = a; fbSave('hr_wf_evts', a); }
+function saveEvents(a)  { window._cache.hr_wf_evts = a; fbSave(); }
 
 function getProgs()     { return window._cache.hr_tr_progs || []; }
-function saveProgs(a)   { window._cache.hr_tr_progs = a; fbSave('hr_tr_progs', a); }
+function saveProgs(a)   { window._cache.hr_tr_progs = a; fbSave(); }
 
 function getMx()        { return window._cache.hr_tr_mx || []; }
-function saveMx(a)      { window._cache.hr_tr_mx = a; fbSave('hr_tr_mx', a); }
+function saveMx(a)      { window._cache.hr_tr_mx = a; fbSave(); }
 
 function getGoals()     { return window._cache.hr_goals || []; }
-function saveGoals(a)   { window._cache.hr_goals = a; fbSave('hr_goals', a); }
+function saveGoals(a)   { window._cache.hr_goals = a; fbSave(); }
 
-// ── Password gate + Sign-in / Sign-out ──────────────────────────────────────
+// ── Password gate ─────────────────────────────────────────────────────────────
 async function fbSignIn() {
   var pw = document.getElementById('pw-input').value;
   var err = document.getElementById('pw-error');
@@ -1018,53 +1013,40 @@ async function fbSignIn() {
     return;
   }
   err.style.display = 'none';
-
-  // Show loading screen
   document.getElementById('fb-login-overlay').style.display = 'none';
-  var loading = document.getElementById('fb-loading');
-  loading.style.display = 'flex';
 
-  // Animate bar while loading
+  var loading = document.getElementById('fb-loading');
   var bar = document.getElementById('fb-bar');
   var msg = document.getElementById('fb-load-msg');
   var sub = document.getElementById('fb-load-sub');
-  bar.style.width = '10%';
-  msg.textContent = 'Fetching shared HR data…';
-  sub.textContent = 'Loading all 12 documents in parallel…';
+  loading.style.display = 'flex';
+  bar.style.width = '20%';
+  msg.textContent = 'Fetching data…';
+  sub.textContent = '1 request — loading everything at once';
 
   try {
     await window.fbLoadAllData();
   } catch(e) {
-    sub.textContent = 'Firestore error — check rules & config';
-    console.error(e);
-    return;
+    sub.textContent = '⚠ Firestore error — check rules in Firebase Console';
+    console.error(e); return;
   }
 
-  bar.style.width = '80%';
+  bar.style.width = '90%';
   msg.textContent = 'Building dashboard…';
-  sub.textContent = 'Almost ready…';
-
-  // Small delay so user sees 80% before jump to 100%
-  await new Promise(function(r){ setTimeout(r, 200); });
+  await new Promise(function(r){ setTimeout(r, 150); });
   bar.style.width = '100%';
-  await new Promise(function(r){ setTimeout(r, 200); });
-
+  await new Promise(function(r){ setTimeout(r, 150); });
   loading.style.display = 'none';
 
-  // Show user info in header
   document.getElementById('fb-user-name').textContent = 'Manager (Live)';
   document.getElementById('fb-user-info').style.display = 'flex';
 
-  // Init the dashboard
   seedData(); seedEvents(); seedGoals(); buildSelectors(); renderSuccRows(); drawOverview();
-
-  // Start real-time listeners AFTER initial render
   fbStartListeners();
 }
 
 function fbSignOut() {
-  _snapshotUnsubs.forEach(function(u){ u(); });
-  _snapshotUnsubs = [];
+  if (_snapshotUnsub) { _snapshotUnsub(); _snapshotUnsub = null; }
   window._cache = { hr_data:{}, hr_data_seeded:false, hr_wf_evts:[], hr_wf_seeded:false,
     hr_tr_progs:[], hr_tr_seeded:false, hr_tr_mx:[], hr_goals:[], hr_goals_seeded:false,
     hr_recruiters:[], hr_succ:[], hr_9box:{} };
@@ -1113,7 +1095,7 @@ function seedData() {
     store[k] = d;
   });
   saveAllData(store);
-  window._cache.hr_data_seeded = true; fbSave('hr_data_seeded', true);
+  window._cache.hr_data_seeded = true; fbSave();
 }
 
 function seedEvents() {
@@ -1139,7 +1121,7 @@ function seedEvents() {
     {date:'2026-04-22',name:'Q1 FY27 Kick-off Town Hall',cat:'Meetings',vert:'All',part:380,cost:57000,bud:55000,imp:7.8,by:'CHRO'},
     {date:'2026-04-28',name:'Onboarding Welcome Kits',cat:'Farewell',vert:'All',part:34,cost:34000,bud:35000,imp:8.3,by:'Admin'}
   ]);
-  window._cache.hr_wf_seeded = true; fbSave('hr_wf_seeded', true);
+  window._cache.hr_wf_seeded = true; fbSave();
 }
 
 function seedTraining() {
@@ -1175,7 +1157,7 @@ function seedTraining() {
     mx.push(emp);
   }
   saveMx(mx);
-  window._cache.hr_tr_seeded = true; fbSave('hr_tr_seeded', true);
+  window._cache.hr_tr_seeded = true; fbSave();
 }
 
 function seedGoals() {
@@ -1192,7 +1174,7 @@ function seedGoals() {
     {name:'Succession Coverage',cat:'Performance',cur:'48%',tgt:'80%',pct:60,dl:'2026-12',own:'HR Ops'},
     {name:'Welfare Engagement Lift',cat:'Welfare',cur:'+4%',tgt:'+12%',pct:33,dl:'2026-09',own:'HR Head'}
   ]);
-  window._cache.hr_goals_seeded = true; fbSave('hr_goals_seeded', true);
+  window._cache.hr_goals_seeded = true; fbSave();
 }
 
 // ===================== CHARTS REGISTRY =====================
@@ -2141,7 +2123,7 @@ function copyPrev() {
 
 // ===================== RECRUITER ROWS (Tab 2 inline & Tab 11) =====================
 function getRecs() { return window._cache.hr_recruiters || []; }
-function saveRecs(a) { window._cache.hr_recruiters = a; fbSave('hr_recruiters', a); }
+function saveRecs(a) { window._cache.hr_recruiters = a; fbSave(); }
 
 function addRecruiterRow() {
   var tb = document.getElementById('rec-tbody');
@@ -2210,7 +2192,7 @@ function saveRecruiterRows() {
 
 // ===================== SUCCESSION ROWS (Tab 5) =====================
 function getSucc() { return window._cache.hr_succ || []; }
-function saveSucc(a) { window._cache.hr_succ = a; fbSave('hr_succ', a); }
+function saveSucc(a) { window._cache.hr_succ = a; fbSave(); }
 function addSuccRow() {
   var tb = document.getElementById('succ-tbody');
   if (!tb) return;
@@ -2354,7 +2336,7 @@ function save9Box() {
     var el = document.getElementById('nb-'+k);
     nb[k] = el ? el.value.split('\n').map(function(s){return s.trim();}).filter(Boolean) : [];
   });
-  window._cache.hr_9box = nb; fbSave('hr_9box', nb);
+  window._cache.hr_9box = nb; fbSave();
   toast('✓ Talent grid saved');
 }
 function load9Box() {
@@ -2362,7 +2344,7 @@ function load9Box() {
   if (!Object.keys(nb).length) {
     nb = {stars:['Rajesh K.','Meera S.'],hipot:['Akash P.','Divya R.'],growth:['Anil T.'],
       cstar:['Sunita M.','Karan B.'],core:[],incon:[],evol:['Mohan V.'],steady:[],under:[]};
-    window._cache.hr_9box = nb; fbSave('hr_9box', nb);
+    window._cache.hr_9box = nb; fbSave();
   }
   NB_KEYS.forEach(function(k){
     var el = document.getElementById('nb-'+k);
