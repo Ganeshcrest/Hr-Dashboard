@@ -5,11 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HR Command Centre 2026</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<!-- Firebase SDKs (compat — no Auth required) -->
+<!-- Firebase compat SDKs (no Auth required) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-  // ── YOUR FIREBASE CONFIG ─────────────────────────────────────────────────
   const firebaseConfig = {
     apiKey:            "AIzaSyAR8Saoi0ri2whAXXFJ78g_-9CDs6425I8",
     authDomain:        "hr-dashboard-a2efa.firebaseapp.com",
@@ -18,23 +17,11 @@
     messagingSenderId: "45443068974",
     appId:             "1:45443068974:web:7d5b719b72f4510d64dbbf"
   };
-  // ─────────────────────────────────────────────────────────────────────────
-
   firebase.initializeApp(firebaseConfig);
-  const _db = firebase.firestore();
+  window._db = firebase.firestore();
 
-  // ── SIMPLE PASSWORD GATE (no Firebase Auth needed) ───────────────────────
-  // Change this password to whatever you want to share with your managers.
+  // ── Shared password — change this to anything you like ──────────────────
   window.ACCESS_PASSWORD = "crest2026";
-
-  // Expose db helpers globally
-  window._fb = {
-    db: _db,
-    doc: function(col, id) { return _db.collection(col).doc(id); },
-    getDoc: function(ref) { return ref.get(); },
-    setDoc: function(ref, data) { return ref.set(data, { merge: true }); },
-    collection: function(col) { return _db.collection(col); }
-  };
 </script>
 <style>
 :root{--bg:#0b0d12;--surf:#13161e;--surf2:#1a1e28;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.13);--tx:#e2e4ed;--tx2:#8890a4;--tx3:#4a5168;--g:#00d68f;--gd:rgba(0,214,143,.12);--a:#f5a623;--ad:rgba(245,166,35,.12);--r:#ff4d6d;--rd:rgba(255,77,109,.12);--b:#4d9fff;--bd3:rgba(77,159,255,.12);--p:#a78bfa;--pd:rgba(167,139,250,.12)}
@@ -184,29 +171,31 @@ select.fi option{background:var(--surf2)}
 </head>
 <body>
 
-<!-- Password Gate Overlay (no Firebase Auth needed) -->
-<div id="fb-login-overlay" style="display:flex;position:fixed;inset:0;z-index:9000;background:rgba(11,13,18,.98);align-items:center;justify-content:center;flex-direction:column;gap:16px">
-  <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:700;color:#e2e4ed">HR<span style="color:#00d68f">.</span>Command</div>
-  <div style="font-size:11px;color:#8890a4;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px">Enter access password</div>
-  <div style="display:flex;flex-direction:column;gap:8px;width:260px">
-    <input id="pw-input" type="password" placeholder="Password…"
-      style="background:#1a1e28;border:1px solid rgba(255,255,255,.15);color:#e2e4ed;font-family:'DM Mono',monospace;font-size:13px;padding:10px 14px;border-radius:6px;outline:none;width:100%"
+<!-- Password Gate Overlay -->
+<div id="fb-login-overlay" style="display:flex;position:fixed;inset:0;z-index:9000;background:#0b0d12;align-items:center;justify-content:center;flex-direction:column;gap:16px">
+  <div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:700;color:#e2e4ed">HR<span style="color:#00d68f">.</span>Command</div>
+  <div style="font-size:11px;color:#8890a4;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.7px">Enter access password</div>
+  <div style="display:flex;flex-direction:column;gap:8px;width:270px">
+    <input id="pw-input" type="password" placeholder="Password…" autocomplete="current-password"
+      style="background:#1a1e28;border:1px solid rgba(255,255,255,.15);color:#e2e4ed;font-family:'DM Mono',monospace;font-size:13px;padding:11px 14px;border-radius:7px;outline:none;width:100%;transition:border-color .2s"
+      onfocus="this.style.borderColor='#00d68f'" onblur="this.style.borderColor='rgba(255,255,255,.15)'"
       onkeydown="if(event.key==='Enter')fbSignIn()">
-    <div id="pw-error" style="display:none;font-size:10px;color:#ff4d6d;font-family:'DM Mono',monospace;text-align:center">Incorrect password. Try again.</div>
-    <button onclick="fbSignIn()" style="font-family:'Syne',sans-serif;font-size:13px;font-weight:600;padding:10px;border-radius:6px;cursor:pointer;border:none;background:#00d68f;color:#001a0f">
-      Access Dashboard
+    <div id="pw-error" style="display:none;font-size:10px;color:#ff4d6d;font-family:'DM Mono',monospace;text-align:center">✕ Incorrect password — try again</div>
+    <button onclick="fbSignIn()" style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;padding:11px;border-radius:7px;cursor:pointer;border:none;background:#00d68f;color:#001a0f;transition:opacity .15s" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+      Access Dashboard →
     </button>
   </div>
-  <div style="font-size:10px;color:#4a5168;font-family:'DM Mono',monospace;margin-top:4px">Live data synced via Firestore · shared across all managers</div>
+  <div style="font-size:10px;color:#4a5168;font-family:'DM Mono',monospace;margin-top:2px">🔴 Live · All managers share one view · Firestore synced</div>
 </div>
 
-<!-- Firebase Loading Screen -->
-<div id="fb-loading" style="display:none;position:fixed;inset:0;z-index:8000;background:rgba(11,13,18,.95);align-items:center;justify-content:center;flex-direction:column;gap:14px">
-  <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:#e2e4ed">HR<span style="color:#00d68f">.</span>Command</div>
-  <div style="font-size:11px;color:#8890a4;font-family:'DM Mono',monospace">Loading data from Firestore…</div>
-  <div style="width:200px;height:3px;background:#1a1e28;border-radius:2px;overflow:hidden">
-    <div id="fb-bar" style="height:100%;background:#00d68f;width:0%;transition:width .3s ease;border-radius:2px"></div>
+<!-- Loading Screen (shown while fetching Firestore data) -->
+<div id="fb-loading" style="display:none;position:fixed;inset:0;z-index:8000;background:#0b0d12;align-items:center;justify-content:center;flex-direction:column;gap:14px">
+  <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:#e2e4ed">HR<span style="color:#00d68f">.</span>Command</div>
+  <div style="font-size:11px;color:#8890a4;font-family:'DM Mono',monospace" id="fb-load-msg">Connecting to Firestore…</div>
+  <div style="width:220px;height:3px;background:#1a1e28;border-radius:2px;overflow:hidden">
+    <div id="fb-bar" style="height:100%;background:#00d68f;width:0%;transition:width .25s ease;border-radius:2px"></div>
   </div>
+  <div style="font-size:10px;color:#4a5168;font-family:'DM Mono',monospace" id="fb-load-sub">Loading shared data…</div>
 </div>
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 
@@ -924,8 +913,11 @@ const FM = {
 };
 
 // ===================== FIREBASE CACHE LAYER =====================
-// All data lives in window._cache (in-memory), synced async to Firestore.
-// Key names map 1-to-1 with old localStorage keys.
+// All data is SHARED — one Firestore collection "hr_shared" for all managers.
+// • Login: all 12 keys fetched in PARALLEL (Promise.all) → fast open ~1-2s
+// • Saves: instant to cache, async to Firestore → no wait on button click
+// • Real-time: onSnapshot on each key → all managers see changes live
+
 window._cache = {
   hr_data: {}, hr_data_seeded: false,
   hr_wf_evts: [], hr_wf_seeded: false,
@@ -935,35 +927,71 @@ window._cache = {
   hr_recruiters: [], hr_succ: [], hr_9box: {}
 };
 
-// ── Load ALL keys from Firestore into cache ──────────────────────────────────
-// All data is stored in collection "hr_shared" (one shared database for all managers)
+var _snapshotUnsubs = []; // store unsubscribe handles
+
+// ── FAST PARALLEL LOAD ───────────────────────────────────────────────────────
 window.fbLoadAllData = async function() {
-  var db = firebase.firestore();
+  var db = window._db;
   var keys = ['hr_data','hr_data_seeded','hr_wf_evts','hr_wf_seeded',
                'hr_tr_progs','hr_tr_seeded','hr_tr_mx',
                'hr_goals','hr_goals_seeded','hr_recruiters','hr_succ','hr_9box'];
-  var bar = document.getElementById('fb-bar');
-  for (var i = 0; i < keys.length; i++) {
-    var k = keys[i];
-    try {
-      var snap = await db.collection('hr_shared').doc(k).get();
-      if (snap.exists) {
-        var val = snap.data().value;
-        window._cache[k] = (typeof val === 'string') ? JSON.parse(val) : val;
-      }
-    } catch(e) { /* key doesn't exist yet, keep default */ }
-    if (bar) bar.style.width = Math.round(((i+1)/keys.length)*100)+'%';
-  }
+
+  // Fetch ALL 12 docs at the same time — not one by one
+  var snaps = await Promise.all(
+    keys.map(function(k){ return db.collection('hr_shared').doc(k).get(); })
+  );
+  snaps.forEach(function(snap, i) {
+    if (snap.exists) {
+      var val = snap.data().value;
+      try { window._cache[keys[i]] = JSON.parse(val); } catch(e) { window._cache[keys[i]] = val; }
+    }
+  });
 };
 
-// Save a single key to Firestore (fire-and-forget)
+// ── REAL-TIME LISTENERS (onSnapshot) ────────────────────────────────────────
+// Each key gets a live listener. When any manager saves, all other open
+// dashboards update automatically within 1-2 seconds.
+function fbStartListeners() {
+  var db = window._db;
+  var liveKeys = ['hr_data','hr_wf_evts','hr_tr_progs','hr_tr_mx','hr_goals','hr_recruiters','hr_succ'];
+  // Stop any old listeners first
+  _snapshotUnsubs.forEach(function(u){ u(); });
+  _snapshotUnsubs = [];
+
+  liveKeys.forEach(function(key) {
+    var unsub = db.collection('hr_shared').doc(key).onSnapshot(function(snap) {
+      if (!snap.exists) return;
+      var val = snap.data().value;
+      var parsed;
+      try { parsed = JSON.parse(val); } catch(e) { parsed = val; }
+      // Only update if value actually changed (avoid re-render on own saves)
+      if (JSON.stringify(parsed) === JSON.stringify(window._cache[key])) return;
+      window._cache[key] = parsed;
+      // Refresh the current visible section silently
+      try {
+        drawOverview();
+        var activeTab = document.querySelector('.tb.on');
+        if (activeTab) {
+          var label = activeTab.textContent.trim();
+          if (label === 'Goals') renderGoalRows();
+          if (label === 'Employee Welfare') { /* welfare chart re-renders via overview */ }
+          if (label === 'Training Matrix') renderMxEditor();
+        }
+        toast('🔄 Data updated by another manager');
+      } catch(e) {}
+    }, function(err){ console.warn('Snapshot error:', err); });
+    _snapshotUnsubs.push(unsub);
+  });
+}
+
+// ── SAVE (instant cache + async Firestore) ───────────────────────────────────
 function fbSave(key, value) {
-  firebase.firestore().collection('hr_shared').doc(key)
+  window._db.collection('hr_shared').doc(key)
     .set({ value: JSON.stringify(value) })
     .catch(function(e){ console.warn('Firestore save error:', e); });
 }
 
-// ── Storage API (cache-backed, writes to Firestore) ──────────────────────────
+// ── Storage API ──────────────────────────────────────────────────────────────
 function allData()      { return window._cache.hr_data || {}; }
 function saveAllData(d) { window._cache.hr_data = d; fbSave('hr_data', d); }
 
@@ -979,30 +1007,64 @@ function saveMx(a)      { window._cache.hr_tr_mx = a; fbSave('hr_tr_mx', a); }
 function getGoals()     { return window._cache.hr_goals || []; }
 function saveGoals(a)   { window._cache.hr_goals = a; fbSave('hr_goals', a); }
 
-// ── Password gate (no Firebase Auth needed) ──────────────────────────────────
+// ── Password gate + Sign-in / Sign-out ──────────────────────────────────────
 async function fbSignIn() {
   var pw = document.getElementById('pw-input').value;
   var err = document.getElementById('pw-error');
   if (pw !== window.ACCESS_PASSWORD) {
     err.style.display = 'block';
     document.getElementById('pw-input').value = '';
+    document.getElementById('pw-input').focus();
     return;
   }
   err.style.display = 'none';
+
+  // Show loading screen
   document.getElementById('fb-login-overlay').style.display = 'none';
-  document.getElementById('fb-loading').style.display = 'flex';
-  document.getElementById('fb-bar').style.width = '0%';
-  // Load data from Firestore
-  await window.fbLoadAllData();
-  document.getElementById('fb-loading').style.display = 'none';
-  // Show logged-in state
-  document.getElementById('fb-user-name').textContent = 'Manager';
+  var loading = document.getElementById('fb-loading');
+  loading.style.display = 'flex';
+
+  // Animate bar while loading
+  var bar = document.getElementById('fb-bar');
+  var msg = document.getElementById('fb-load-msg');
+  var sub = document.getElementById('fb-load-sub');
+  bar.style.width = '10%';
+  msg.textContent = 'Fetching shared HR data…';
+  sub.textContent = 'Loading all 12 documents in parallel…';
+
+  try {
+    await window.fbLoadAllData();
+  } catch(e) {
+    sub.textContent = 'Firestore error — check rules & config';
+    console.error(e);
+    return;
+  }
+
+  bar.style.width = '80%';
+  msg.textContent = 'Building dashboard…';
+  sub.textContent = 'Almost ready…';
+
+  // Small delay so user sees 80% before jump to 100%
+  await new Promise(function(r){ setTimeout(r, 200); });
+  bar.style.width = '100%';
+  await new Promise(function(r){ setTimeout(r, 200); });
+
+  loading.style.display = 'none';
+
+  // Show user info in header
+  document.getElementById('fb-user-name').textContent = 'Manager (Live)';
   document.getElementById('fb-user-info').style.display = 'flex';
-  // Init app
+
+  // Init the dashboard
   seedData(); seedEvents(); seedGoals(); buildSelectors(); renderSuccRows(); drawOverview();
+
+  // Start real-time listeners AFTER initial render
+  fbStartListeners();
 }
 
 function fbSignOut() {
+  _snapshotUnsubs.forEach(function(u){ u(); });
+  _snapshotUnsubs = [];
   window._cache = { hr_data:{}, hr_data_seeded:false, hr_wf_evts:[], hr_wf_seeded:false,
     hr_tr_progs:[], hr_tr_seeded:false, hr_tr_mx:[], hr_goals:[], hr_goals_seeded:false,
     hr_recruiters:[], hr_succ:[], hr_9box:{} };
