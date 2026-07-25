@@ -512,11 +512,33 @@ select.fi option{background:var(--surf2)}
   <div class="mbar" style="flex-wrap:wrap;gap:8px">
     <div class="mbar-l"><span class="mlbl">Month:</span><select class="msel" id="de-sel" onchange="populateForm()"></select></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <input type="file" id="xl-import-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleExcelFile(event)">
+      <button class="btn btn-a" onclick="document.getElementById('xl-import-file').click()">📥 Import Excel</button>
       <button class="btn btn-gh" onclick="copyPrev()">↩ Copy Last Month</button>
       <button class="btn btn-g" onclick="saveMonth()">💾 Save Month</button>
       <button class="btn btn-gh" onclick="goTo('overview')">← Dashboard</button>
     </div>
   </div>
+
+  <!-- Excel import mapping modal -->
+  <div class="modal" id="xl-import-modal">
+    <div class="ftitle"><span class="fdot" style="background:var(--a)"></span>Import from Excel</div>
+    <div style="font-size:11px;color:var(--tx2);margin-bottom:8px" id="xl-row-count"></div>
+    <div style="font-size:10px;color:var(--tx3);margin-bottom:10px">
+      Column 1 must be the <strong>Month</strong> (e.g. 2026-05, May-26, May 2026 — one row per month). Every other column header is matched automatically against the field names below; unmatched columns can be mapped manually or skipped.
+    </div>
+    <div class="tbl-wrap" style="max-height:340px;overflow-y:auto">
+      <table class="tbl">
+        <thead><tr><th>Column in your file</th><th>Maps to field</th><th>Status</th></tr></thead>
+        <tbody id="xl-map-body"></tbody>
+      </table>
+    </div>
+    <div class="factions">
+      <button class="btn btn-g" onclick="confirmExcelImport()">✓ Import Data</button>
+      <button class="btn btn-gh" onclick="hideModal('xl-import-modal')">Cancel</button>
+    </div>
+  </div>
+
   <!-- DE sub-tabs -->
   <div style="display:flex;overflow-x:auto;gap:2px;padding:8px 0 0;border-bottom:1px solid var(--bd);margin-bottom:14px">
     <button class="de-tb on" onclick="deTab('de-s1',this)">1 · Workforce</button>
@@ -880,10 +902,11 @@ select.fi option{background:var(--surf2)}
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 // ===================== DATA =====================
-const MO = ['Oct 25','Nov 25','Dec 25','Jan 26','Feb 26','Mar 26','Apr 26'];
-const MK = ['2025-10','2025-11','2025-12','2026-01','2026-02','2026-03','2026-04'];
+const MO = ['Oct 25','Nov 25','Dec 25','Jan 26','Feb 26','Mar 26','Apr 26','May 26','Jun 26','Jul 26'];
+const MK = ['2025-10','2025-11','2025-12','2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07'];
 
 const D0 = {
   hc:1847,hcp:1900,fte:52,con:38,pt:7,gig:3,vac:8.4,ski:54,ifr:22,cvb:103.4,
@@ -1257,12 +1280,13 @@ function buildSelectors() {
   ['ov-sel','de-sel','wf-sel'].forEach(function(sid) {
     var sel = document.getElementById(sid);
     if (!sel) return;
+    var prevVal = sel.value;
     sel.innerHTML = '';
     MK.forEach(function(k, i) {
       var o = document.createElement('option');
       o.value = k; o.textContent = MO[i]; sel.appendChild(o);
     });
-    sel.value = MK[MK.length - 2];
+    sel.value = (prevVal && MK.indexOf(prevVal)!==-1) ? prevVal : MK[MK.length - 2];
   });
 }
 
@@ -1886,7 +1910,7 @@ function drawTrainingMatrix() {
     var done = piList.filter(function(pi){return e.trainings[pi]==='Completed';}).length;
     var cp = piList.length>0?Math.round(done/piList.length*100):0;
     return '<tr><td style="font-weight:600">'+e.name+'</td><td style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--tx3)">'+e.id+'</td><td><span class="pill pill-'+(e.dept==='FM'?'g':e.dept==='PM'?'b':'a')+'" style="font-size:8px">'+e.dept+'</span></td><td style="font-size:10px;color:var(--tx2)">'+e.role+'</td><td style="font-size:10px;color:var(--tx3)">'+e.mgr+'</td><td style="font-family:\'DM Mono\',monospace;font-size:11px;font-weight:600;color:'+(cp>=90?GC:cp>=70?AC:RC)+'">'+cp+'%</td>'+
-      relProgs.map(function(p,rpi){
+      relProgs.map(function(p, rpi){
         var pi=progs.indexOf(p), st=e.trainings[pi]||'Not Started';
         return '<td style="text-align:center"><span title="'+st+'" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:4px;font-size:10px;font-weight:700;background:'+sc[st]+';color:'+tc[st]+'">'+ic[st]+'</span></td>';
       }).join('')+'</tr>';
@@ -2119,6 +2143,140 @@ function copyPrev() {
     if (el && prev[e[1]] !== undefined) el.value = prev[e[1]];
   });
   toast('Previous month loaded — edit and save');
+}
+
+// ===================== EXCEL IMPORT =====================
+function normLabel(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+
+function buildFieldCatalog(){
+  var out = [];
+  document.querySelectorAll('#data-entry .ff').forEach(function(ff){
+    var inp = ff.querySelector('input,select');
+    var lblEl = ff.querySelector('.fl');
+    if(!inp || !inp.id || !lblEl) return;
+    var key = FM[inp.id] || inp.id.replace(/^f-/,'').replace(/^nb-/,'nb_').replace(/^cb/,'cb');
+    out.push({id:inp.id, key:key, label:lblEl.textContent.trim()});
+  });
+  return out;
+}
+
+var XL_STATE = { headers:[], rows:[], mapping:[], catalog:[] };
+
+function handleExcelFile(evt){
+  var file = evt.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      var data = new Uint8Array(e.target.result);
+      var wb = XLSX.read(data, {type:'array'});
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      var rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
+      if(!rows.length){ toast('Empty sheet'); return; }
+      XL_STATE.headers = rows[0];
+      XL_STATE.rows = rows.slice(1).filter(function(r){ return r.some(function(c){ return c!=='' && c!=null; }); });
+      XL_STATE.catalog = buildFieldCatalog();
+      autoMapHeaders();
+      renderImportPreview();
+      showModal('xl-import-modal');
+    }catch(err){
+      console.error(err);
+      toast('⚠ Could not read file — check the format');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  evt.target.value = '';
+}
+
+function autoMapHeaders(){
+  var cat = XL_STATE.catalog;
+  XL_STATE.mapping = XL_STATE.headers.map(function(hdr, i){
+    if(i===0) return {col:i, header:hdr, key:'__month__'};
+    var n = normLabel(hdr);
+    var hit = cat.find(function(f){ return normLabel(f.label)===n || normLabel(f.key)===n || normLabel(f.id)===n; });
+    if(!hit){
+      hit = cat.find(function(f){ var fn = normLabel(f.label); return fn && (fn.indexOf(n)!==-1 || n.indexOf(fn)!==-1) && n.length>2; });
+    }
+    return {col:i, header:hdr, key: hit ? hit.key : ''};
+  });
+}
+
+function renderImportPreview(){
+  var cat = XL_STATE.catalog;
+  var body = document.getElementById('xl-map-body');
+  if(!body) return;
+  body.innerHTML = XL_STATE.mapping.map(function(m, i){
+    if(i===0){
+      return '<tr><td>'+esc(m.header)+'</td><td><span class="pill pill-b">Month column</span></td><td></td></tr>';
+    }
+    var opts = '<option value="">— Skip —</option>' + cat.map(function(f){
+      return '<option value="'+esc(f.key)+'"'+(f.key===m.key?' selected':'')+'>'+esc(f.label)+'</option>';
+    }).join('');
+    var matched = !!m.key;
+    return '<tr><td>'+esc(m.header)+'</td>'+
+      '<td><select class="fi" onchange="XL_STATE.mapping['+i+'].key=this.value">'+opts+'</select></td>'+
+      '<td>'+(matched?'<span class="pill pill-g">Auto-matched</span>':'<span class="pill pill-a">Unmatched</span>')+'</td></tr>';
+  }).join('');
+  var rc = document.getElementById('xl-row-count');
+  if(rc) rc.textContent = XL_STATE.rows.length + ' month row(s) detected in file';
+}
+
+function parseMonthToKey(v){
+  if(v===''||v==null) return null;
+  var s = String(v).trim();
+  var m1 = s.match(/^(\d{4})-(\d{1,2})$/);
+  if(m1) return m1[1]+'-'+m1[2].padStart(2,'0');
+  if(!isNaN(s) && s.length<=6 && Number(s) > 30000 && typeof XLSX!=='undefined' && XLSX.SSF){
+    try{
+      var dd = XLSX.SSF.parse_date_code(Number(s));
+      if(dd) return dd.y+'-'+String(dd.m).padStart(2,'0');
+    }catch(e){}
+  }
+  var months = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  var m2 = s.toLowerCase().match(/([a-z]{3,})[\s\-\/']*(\d{2,4})/);
+  if(m2 && months[m2[1].slice(0,3)]){
+    var yr = m2[2].length===2 ? '20'+m2[2] : m2[2];
+    return yr+'-'+String(months[m2[1].slice(0,3)]).padStart(2,'0');
+  }
+  return null;
+}
+
+function ensureMonth(mk){
+  if(MK.indexOf(mk)!==-1) return;
+  var d = new Date(mk+'-01T00:00:00');
+  var lbl = d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'});
+  MK.push(mk); MO.push(lbl);
+  var pairs = MK.map(function(k,i){ return {k:k,l:MO[i]}; }).sort(function(a,b){ return a.k.localeCompare(b.k); });
+  MK.length=0; MO.length=0;
+  pairs.forEach(function(p){ MK.push(p.k); MO.push(p.l); });
+}
+
+function confirmExcelImport(){
+  var store = allData();
+  var mappedCount = 0, monthsTouched = 0;
+  XL_STATE.rows.forEach(function(row){
+    var mk = parseMonthToKey(row[0]);
+    if(!mk){ return; }
+    ensureMonth(mk);
+    var entry = Object.assign({}, D0, store[mk]||{});
+    XL_STATE.mapping.forEach(function(m, i){
+      if(i===0 || !m.key) return;
+      var raw = row[i];
+      if(raw===''||raw==null) return;
+      var num = parseFloat(raw);
+      entry[m.key] = isNaN(num) ? raw : num;
+      mappedCount++;
+    });
+    store[mk] = entry;
+    monthsTouched++;
+  });
+  saveAllData(store);
+  buildSelectors();
+  hideModal('xl-import-modal');
+  populateForm();
+  var active = document.querySelector('.sec.on');
+  if (active) render(active.id);
+  toast('✓ Imported '+monthsTouched+' month(s), '+mappedCount+' values');
 }
 
 // ===================== RECRUITER ROWS (Tab 2 inline & Tab 11) =====================
