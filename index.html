@@ -510,7 +510,11 @@ select.fi option{background:var(--surf2)}
 <!-- ===== DATA ENTRY ===== -->
 <div class="sec" id="data-entry">
   <div class="mbar" style="flex-wrap:wrap;gap:8px">
-    <div class="mbar-l"><span class="mlbl">Month:</span><select class="msel" id="de-sel" onchange="populateForm()"></select></div>
+    <div class="mbar-l">
+      <span class="mlbl">Month:</span><select class="msel" id="de-sel" onchange="populateForm()"></select>
+      <input type="month" id="add-month-inp" class="msel" style="display:none">
+      <button class="btn btn-gh" id="add-month-btn" onclick="toggleAddMonth()" title="Add a new month to the dashboard">+ Month</button>
+    </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <input type="file" id="xl-import-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleExcelFile(event)">
       <button class="btn btn-a" onclick="document.getElementById('xl-import-file').click()">📥 Import Excel</button>
@@ -525,7 +529,7 @@ select.fi option{background:var(--surf2)}
     <div class="ftitle"><span class="fdot" style="background:var(--a)"></span>Import from Excel</div>
     <div style="font-size:11px;color:var(--tx2);margin-bottom:8px" id="xl-row-count"></div>
     <div style="font-size:10px;color:var(--tx3);margin-bottom:10px">
-      Column 1 must be the <strong>Month</strong> (e.g. 2026-05, May-26, May 2026 — one row per month). Every other column header is matched automatically against the field names below; unmatched columns can be mapped manually or skipped.
+      Works with the section-wise template — one sheet per dashboard tab (Workforce, Recruitment, Retention…). In every sheet, column 1 must be the <strong>Month</strong> (e.g. 2026-05, May-26, May 2026 — one row per month). Every other column header is matched automatically against the field names below; unmatched columns can be mapped manually or skipped.
     </div>
     <div class="tbl-wrap" style="max-height:340px;overflow-y:auto">
       <table class="tbl">
@@ -2145,7 +2149,7 @@ function copyPrev() {
   toast('Previous month loaded — edit and save');
 }
 
-// ===================== EXCEL IMPORT =====================
+// ===================== EXCEL IMPORT (multi-sheet — one sheet per dashboard section) =====================
 function normLabel(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
 
 function buildFieldCatalog(){
@@ -2160,7 +2164,9 @@ function buildFieldCatalog(){
   return out;
 }
 
-var XL_STATE = { headers:[], rows:[], mapping:[], catalog:[] };
+// XL_STATE.sheets: [{ name, headers, rows, mapping }]  — mapping[0] is always the Month column
+var XL_STATE = { sheets: [], catalog: [] };
+var XL_SKIP_SHEET_RE = /instruction|read ?me|guide|legend/i;
 
 function handleExcelFile(evt){
   var file = evt.target.files[0];
@@ -2170,13 +2176,22 @@ function handleExcelFile(evt){
     try{
       var data = new Uint8Array(e.target.result);
       var wb = XLSX.read(data, {type:'array'});
-      var ws = wb.Sheets[wb.SheetNames[0]];
-      var rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
-      if(!rows.length){ toast('Empty sheet'); return; }
-      XL_STATE.headers = rows[0];
-      XL_STATE.rows = rows.slice(1).filter(function(r){ return r.some(function(c){ return c!=='' && c!=null; }); });
-      XL_STATE.catalog = buildFieldCatalog();
-      autoMapHeaders();
+      var cat = buildFieldCatalog();
+      var sheets = [];
+      wb.SheetNames.forEach(function(sheetName){
+        if (XL_SKIP_SHEET_RE.test(sheetName)) return; // skip "Instructions" etc.
+        var ws = wb.Sheets[sheetName];
+        var rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
+        if(!rows.length || rows[0].length < 2) return; // needs Month + at least 1 data column
+        var headers = rows[0];
+        var dataRows = rows.slice(1).filter(function(r){ return r.some(function(c){ return c!=='' && c!=null; }); });
+        if(!dataRows.length) return;
+        sheets.push({ name: sheetName, headers: headers, rows: dataRows, mapping: [] });
+      });
+      if(!sheets.length){ toast('⚠ No data rows found in any sheet'); return; }
+      XL_STATE.catalog = cat;
+      XL_STATE.sheets = sheets;
+      sheets.forEach(autoMapSheetHeaders);
       renderImportPreview();
       showModal('xl-import-modal');
     }catch(err){
@@ -2188,9 +2203,9 @@ function handleExcelFile(evt){
   evt.target.value = '';
 }
 
-function autoMapHeaders(){
+function autoMapSheetHeaders(sheet){
   var cat = XL_STATE.catalog;
-  XL_STATE.mapping = XL_STATE.headers.map(function(hdr, i){
+  sheet.mapping = sheet.headers.map(function(hdr, i){
     if(i===0) return {col:i, header:hdr, key:'__month__'};
     var n = normLabel(hdr);
     var hit = cat.find(function(f){ return normLabel(f.label)===n || normLabel(f.key)===n || normLabel(f.id)===n; });
@@ -2205,20 +2220,30 @@ function renderImportPreview(){
   var cat = XL_STATE.catalog;
   var body = document.getElementById('xl-map-body');
   if(!body) return;
-  body.innerHTML = XL_STATE.mapping.map(function(m, i){
-    if(i===0){
-      return '<tr><td>'+esc(m.header)+'</td><td><span class="pill pill-b">Month column</span></td><td></td></tr>';
-    }
-    var opts = '<option value="">— Skip —</option>' + cat.map(function(f){
-      return '<option value="'+esc(f.key)+'"'+(f.key===m.key?' selected':'')+'>'+esc(f.label)+'</option>';
-    }).join('');
-    var matched = !!m.key;
-    return '<tr><td>'+esc(m.header)+'</td>'+
-      '<td><select class="fi" onchange="XL_STATE.mapping['+i+'].key=this.value">'+opts+'</select></td>'+
-      '<td>'+(matched?'<span class="pill pill-g">Auto-matched</span>':'<span class="pill pill-a">Unmatched</span>')+'</td></tr>';
-  }).join('');
+  var html = '';
+  var totalRows = 0, totalMatched = 0, totalCols = 0;
+  XL_STATE.sheets.forEach(function(sheet, si){
+    totalRows += sheet.rows.length;
+    html += '<tr style="background:var(--surf2)"><td colspan="3" style="font-weight:700;color:var(--g)">📄 '+esc(sheet.name)+' <span class="pm" style="font-weight:400">— '+sheet.rows.length+' row(s)</span></td></tr>';
+    sheet.mapping.forEach(function(m, i){
+      if(i===0){
+        html += '<tr><td>'+esc(m.header)+'</td><td><span class="pill pill-b">Month column</span></td><td></td></tr>';
+        return;
+      }
+      totalCols++;
+      var opts = '<option value="">— Skip —</option>' + cat.map(function(f){
+        return '<option value="'+esc(f.key)+'"'+(f.key===m.key?' selected':'')+'>'+esc(f.label)+'</option>';
+      }).join('');
+      var matched = !!m.key;
+      if(matched) totalMatched++;
+      html += '<tr><td>'+esc(m.header)+'</td>'+
+        '<td><select class="fi" onchange="XL_STATE.sheets['+si+'].mapping['+i+'].key=this.value">'+opts+'</select></td>'+
+        '<td>'+(matched?'<span class="pill pill-g">Auto-matched</span>':'<span class="pill pill-a">Unmatched</span>')+'</td></tr>';
+    });
+  });
+  body.innerHTML = html;
   var rc = document.getElementById('xl-row-count');
-  if(rc) rc.textContent = XL_STATE.rows.length + ' month row(s) detected in file';
+  if(rc) rc.textContent = XL_STATE.sheets.length+' sheet(s) · '+totalRows+' month row(s) total · '+totalMatched+'/'+totalCols+' columns auto-matched';
 }
 
 function parseMonthToKey(v){
@@ -2251,24 +2276,65 @@ function ensureMonth(mk){
   pairs.forEach(function(p){ MK.push(p.k); MO.push(p.l); });
 }
 
+// ===================== ADD MONTH (manual — extends MK/MO beyond the built-in list) =====================
+function nextMonthGuess(){
+  var last = MK[MK.length-1];
+  var d = new Date(last+'-01T00:00:00');
+  d.setMonth(d.getMonth()+1);
+  return d.toISOString().slice(0,7);
+}
+
+function toggleAddMonth(){
+  var inp = document.getElementById('add-month-inp');
+  var btn = document.getElementById('add-month-btn');
+  if(!inp || !btn) return;
+  if(inp.style.display === 'none'){
+    inp.style.display = 'inline-block';
+    inp.value = nextMonthGuess();
+    inp.focus();
+    btn.textContent = '✓ Confirm';
+    btn.onclick = confirmAddMonth;
+  }
+}
+
+function confirmAddMonth(){
+  var inp = document.getElementById('add-month-inp');
+  var btn = document.getElementById('add-month-btn');
+  var mk = inp ? inp.value : '';
+  if(!mk){ toast('⚠ Pick a month first'); return; }
+  var alreadyExists = MK.indexOf(mk) !== -1;
+  ensureMonth(mk);
+  buildSelectors();
+  var sel = document.getElementById('de-sel');
+  if(sel) sel.value = mk;
+  populateForm();
+  inp.style.display = 'none';
+  btn.textContent = '+ Month';
+  btn.onclick = toggleAddMonth;
+  toast(alreadyExists ? 'That month already exists — switched to it' : '✓ '+mk+' added — fill in data and Save');
+}
+
 function confirmExcelImport(){
   var store = allData();
-  var mappedCount = 0, monthsTouched = 0;
-  XL_STATE.rows.forEach(function(row){
-    var mk = parseMonthToKey(row[0]);
-    if(!mk){ return; }
-    ensureMonth(mk);
-    var entry = Object.assign({}, D0, store[mk]||{});
-    XL_STATE.mapping.forEach(function(m, i){
-      if(i===0 || !m.key) return;
-      var raw = row[i];
-      if(raw===''||raw==null) return;
-      var num = parseFloat(raw);
-      entry[m.key] = isNaN(num) ? raw : num;
-      mappedCount++;
+  var mappedCount = 0;
+  var monthsTouched = {};
+  XL_STATE.sheets.forEach(function(sheet){
+    sheet.rows.forEach(function(row){
+      var mk = parseMonthToKey(row[0]);
+      if(!mk){ return; }
+      ensureMonth(mk);
+      var entry = Object.assign({}, D0, store[mk]||{});
+      sheet.mapping.forEach(function(m, i){
+        if(i===0 || !m.key) return;
+        var raw = row[i];
+        if(raw===''||raw==null) return;
+        var num = parseFloat(raw);
+        entry[m.key] = isNaN(num) ? raw : num;
+        mappedCount++;
+      });
+      store[mk] = entry;
+      monthsTouched[mk] = true;
     });
-    store[mk] = entry;
-    monthsTouched++;
   });
   saveAllData(store);
   buildSelectors();
@@ -2276,7 +2342,7 @@ function confirmExcelImport(){
   populateForm();
   var active = document.querySelector('.sec.on');
   if (active) render(active.id);
-  toast('✓ Imported '+monthsTouched+' month(s), '+mappedCount+' values');
+  toast('✓ Imported '+Object.keys(monthsTouched).length+' month(s), '+mappedCount+' values');
 }
 
 // ===================== RECRUITER ROWS (Tab 2 inline & Tab 11) =====================
